@@ -63,7 +63,7 @@ class MainWindow(QMainWindow):
         root_layout.addWidget(self._stack, 1)
 
         self._home = HomeView()
-        self._solve = SolveView(services.question_service, default_mode)
+        self._solve = SolveView(services.question_service, default_mode, services.ai)
         self._practice = PracticeView(services.question_service, services.history)
         self._library: HistoryView | QWidget
         self._history: HistoryView | QWidget
@@ -77,6 +77,7 @@ class MainWindow(QMainWindow):
             services.registry,
             self._theme,
             default_mode,
+            ai=services.ai,
             database_path=str(services.history.path) if services.history else None,
         )
         self._stack.addWidget(self._home)

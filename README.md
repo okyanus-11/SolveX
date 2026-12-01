@@ -37,7 +37,8 @@ an internet connection or a language model.
 | PDF input (native text and scanned pages) | Working, up to 20 pages |
 | Offline English/Turkish printed-text OCR | Working through RapidOCR and ONNX Runtime |
 | Local preferences and diagnostics | Working |
-| Biology, history, geography, literature, AI, packaging | Not implemented yet |
+| Optional OpenAI-compatible AI explanation | Working, disabled by default |
+| Biology, history, geography, literature, packaging | Not implemented yet |
 
 Supported typed examples:
 
@@ -187,10 +188,28 @@ The decision to build a restricted parser is recorded in
   bounded.
 - Document files are validated and bounded before parsing. PDF and image processing is
   local and offline.
-- The application is offline by default and has no telemetry.
+- The application is offline by default, has no telemetry, and makes no network request
+  unless the opt-in AI explanation button is pressed.
 - History can be deleted entry by entry or cleared completely from the interface.
-- Remote AI, user code execution, and plugin loading are not present. Each requires
-  separate security work before it is enabled.
+- AI requests go only to the configured OpenAI-compatible endpoint. The API key is read
+  from the process environment and is never stored in settings or history. Remote
+  endpoints must use HTTPS. User code execution and plugin loading are not present.
+
+### Optional AI explanation
+
+AI is off unless explicitly enabled. Configure it in the environment before launching:
+
+```powershell
+$env:SOLVEX_AI_ENABLED="1"
+$env:SOLVEX_AI_BASE_URL="https://your-endpoint.example/v1"
+$env:SOLVEX_AI_MODEL="your-model"
+$env:SOLVEX_AI_API_KEY="your-key"   # omit for a local server
+python -m solvex
+```
+
+A local OpenAI-compatible server can use `http://127.0.0.1:8080/v1`; plain HTTP is allowed
+only for loopback addresses. The **Explain with AI** button sends the question and
+verified solution; the deterministic solver answer remains authoritative.
 
 See [SECURITY.md](SECURITY.md) for reporting and current limitations.
 
@@ -215,8 +234,7 @@ The next milestones, in order:
 1. Expand mathematics with matrix tools and complex-number arithmetic.
 2. Add biology, history, geography, and literature through reviewed local references or
    optional AI interpretation.
-3. Add optional local or remote AI for explanation only, with explicit consent.
-4. Package and test a Windows release candidate.
+3. Package and test a Windows release candidate.
 
 Features are advertised only after they have an implementation and tests.
 
@@ -237,7 +255,10 @@ Features are advertised only after they have an implementation and tests.
   mandatory.
 - Verification is independent of the solving path but still has limits; the interface
   reports when a check cannot run.
-- There is no AI backend and no Windows package in this build.
+- AI explanation is optional and disabled by default. It is not used for solving or
+  verification, and its text is labelled as not verified. A model server or API endpoint
+  is required.
+- There is no Windows package in this build yet.
 
 ## License
 

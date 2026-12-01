@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 from solvex import __version__
+from solvex.ai.service import AIExplainer
 from solvex.core.configuration import app_data_dir
 from solvex.core.engine_registry import EngineRegistry
 from solvex.core.models import AssistanceMode
@@ -52,6 +53,7 @@ class SettingsView(QWidget):
         theme: str,
         default_mode: AssistanceMode,
         *,
+        ai: AIExplainer | None = None,
         database_path: str | None = None,
     ) -> None:
         super().__init__()
@@ -147,6 +149,25 @@ class SettingsView(QWidget):
             diagnostics_layout.addWidget(_label("No engines registered.", "Muted"))
 
         layout.addWidget(diagnostics_card)
+
+        ai_card, ai_layout = self._card("AI explanation (optional)")
+        if ai is None:
+            ai_layout.addWidget(_label("AI explanation is not configured.", "Muted"))
+        else:
+            ai_layout.addWidget(_label(ai.status, "Muted"))
+        ai_layout.addWidget(
+            _label(
+                "AI is off by default. To opt in, set SOLVEX_AI_ENABLED=1, "
+                "SOLVEX_AI_BASE_URL, and SOLVEX_AI_MODEL before starting SOLVEX. "
+                "SOLVEX_AI_API_KEY is optional for a local endpoint and is never stored "
+                "in the settings database. The solver answer remains authoritative; AI "
+                "text is labelled as not verified.",
+                "SmallMuted",
+            )
+        )
+        if ai is not None and ai.available:
+            ai_layout.addWidget(_label(f"Model: {ai.model}", "SmallMuted"))
+        layout.addWidget(ai_card)
 
         data_card, data_layout = self._card("Storage and data")
         data_layout.addWidget(

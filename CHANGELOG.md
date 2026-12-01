@@ -27,6 +27,8 @@ All notable changes to SOLVEX are documented in this file. The project follows
 - Two-sided limits at finite points, including explicit non-existence and divergence
   results, with independent left/right sampling.
 - Subject detection for statistics, chemistry, physics, and computer science.
+- Optional OpenAI-compatible AI explanation, disabled by default, with explicit
+  environment configuration and no stored API key. AI text is labelled as not verified.
 - Subject selector entries and practice/history integration for the new engines.
 
 ### Changed
@@ -38,7 +40,6 @@ All notable changes to SOLVEX are documented in this file. The project follows
 
 - Matrices, complex-number arithmetic, and limits at infinity.
 - Biology, history, geography, and literature.
-- Optional AI explanation.
 - Windows packaging and installer.
 
 ## [0.2.0] - 2026-12-01

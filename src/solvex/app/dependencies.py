@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from solvex.ai.service import AIExplainer
 from solvex.core.engine_registry import EngineRegistry
 from solvex.core.models import Subject
 from solvex.core.orchestrator import Orchestrator
@@ -30,6 +31,7 @@ class AppServices:
     registry: EngineRegistry
     question_service: QuestionService
     verification: VerificationService
+    ai: AIExplainer
     history: HistoryRepository | None = None
 
 
@@ -65,5 +67,6 @@ def build_services(database_path: Path | None = None) -> AppServices:
         registry=registry,
         question_service=question_service,
         verification=verification,
+        ai=AIExplainer(),
         history=history,
     )

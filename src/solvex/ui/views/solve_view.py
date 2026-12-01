@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from solvex.ai.service import AIExplainer
 from solvex.core.models import AssistanceMode, SolveOutcome, Subject
 from solvex.documents.models import ExtractedDocument
 from solvex.documents.service import DocumentService
@@ -35,7 +36,12 @@ from solvex.ui.workers.solve_worker import SolveWorker
 
 
 class SolveView(QWidget):
-    def __init__(self, service: QuestionService, default_mode: AssistanceMode) -> None:
+    def __init__(
+        self,
+        service: QuestionService,
+        default_mode: AssistanceMode,
+        ai_explainer: AIExplainer | None = None,
+    ) -> None:
         super().__init__()
         self._service = service
         self._document_service = DocumentService()
@@ -197,7 +203,7 @@ class SolveView(QWidget):
         input_layout.addStretch(1)
         columns.addWidget(input_column, 0)
 
-        self._panel = SolutionPanel()
+        self._panel = SolutionPanel(ai_explainer)
         columns.addWidget(self._panel, 1)
         layout.addLayout(columns, 1)
 

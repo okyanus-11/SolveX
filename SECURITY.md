@@ -28,7 +28,12 @@ the first public release.
   is not treated as trusted or correct.
 - History uses a local SQLite database with foreign keys, migrations, and user-controlled
   deletion. Attachment binaries are not stored in the database.
-- The application has no network code and no telemetry.
+- The application has no telemetry. Its only network feature is the optional AI
+  explanation, which is disabled unless explicitly configured and runs only after the
+  **Explain with AI** button is pressed.
+- AI configuration comes from environment variables. The API key is not persisted in the
+  settings database or history. Remote endpoints must use HTTPS; plain HTTP is accepted
+  only for loopback development servers.
 - Preferences and history are stored locally. Logs are written locally and contain
   diagnostic messages, not question text by default.
 
@@ -36,7 +41,7 @@ the first public release.
 
 The following features are not implemented and must not be assumed safe:
 
-- Remote AI providers or local language models.
+- Automatic AI solving or verification (AI is explanation-only).
 - User code execution.
 - Plugin loading.
 - Installer, auto-update, and code signing.
