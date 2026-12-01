@@ -79,7 +79,8 @@ Every engine implements `SolverEngine`:
 - `health_check` lets the UI report availability.
 
 The mathematics engine handles arithmetic, simplification, single-variable polynomial
-equations up to degree four, linear systems, and differentiation. Statistics covers
+equations up to degree four, linear systems, differentiation, integration, and
+two-sided limits at finite points. Statistics covers
 descriptive statistics and simple probability. Chemistry covers formula parsing, molar
 mass, balancing, and gram/mole conversion. Physics uses a constrained given/target
 syntax with SI conversion. Computer science covers base conversion and a bounded

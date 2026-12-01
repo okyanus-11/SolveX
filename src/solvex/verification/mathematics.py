@@ -52,6 +52,10 @@ class MathematicsVerifier:
         try:
             if question.problem_type is ProblemType.SYSTEM:
                 return self._verify_system(question, solution, context)
+            if question.problem_type is ProblemType.INTEGRAL:
+                return self._verify_integral(question, solution, context)
+            if question.problem_type is ProblemType.LIMIT:
+                return self._verify_limit(question, solution, context)
             if question.problem_type is ProblemType.EQUATION:
                 return self._verify_equation(question, solution, context)
             if question.problem_type in (
@@ -151,6 +155,188 @@ class MathematicsVerifier:
                 "Numeric residuals are evaluated independently of SymPy's solver.",
             ],
         )
+
+    def _verify_integral(
+        self, question: ParsedQuestion, solution: SolutionResult, context: SolveContext
+    ) -> VerificationResult:
+        kind = solution.final_answer.kind
+        variable_name = question.parameters.get("variable", "x")
+        variable = sympy.Symbol(variable_name)
+        integrand_ast = parse_expression(question.normalized_text)
+        integrand = to_sympy(integrand_ast)
+
+        if kind == "indefinite_integral":
+            if not solution.final_answer.values:
+                return summarize_verification(
+                    [], method=None, notes=["The antiderivative was not supplied."]
+                )
+            proposal_relation = parse_relation(solution.final_answer.values[0])
+            if proposal_relation.right is not None:
+                return summarize_verification(
+                    [], method=None, notes=["The antiderivative has an unexpected form."]
+                )
+            candidate = to_sympy(proposal_relation.left)
+            context.check_cancelled()
+            difference = sympy.simplify(sympy.diff(candidate, variable) - integrand)
+            passed = difference == 0
+            if not passed:
+                passed = True
+                for point in _DERIVATIVE_POINTS:
+                    try:
+                        left = complex(sympy.N(difference.subs(variable, point)))
+                        passed = passed and abs(left) <= _DERIVATIVE_TOLERANCE
+                    except (TypeError, ValueError, ZeroDivisionError):
+                        passed = False
+                        break
+            checks = [
+                VerificationCheck(
+                    name="Differentiate the proposed antiderivative",
+                    outcome=CheckOutcome.PASS if passed else CheckOutcome.FAIL,
+                    detail="The derivative should recover the original integrand.",
+                )
+            ]
+            return summarize_verification(
+                checks,
+                method="Differentiating the proposed antiderivative",
+                notes=[
+                    "The arbitrary constant C disappears under differentiation and does not "
+                    "affect the check."
+                ],
+            )
+
+        lower_text = question.parameters.get("lower")
+        upper_text = question.parameters.get("upper")
+        if kind != "definite_integral" or lower_text is None or upper_text is None:
+            return summarize_verification(
+                [],
+                method=None,
+                notes=["No independent check is available for this integral answer."],
+            )
+        if not solution.final_answer.values:
+            return summarize_verification(
+                [], method=None, notes=["The definite integral has no numeric value."]
+            )
+        try:
+            lower = evaluate(parse_expression(lower_text), {})
+            upper = evaluate(parse_expression(upper_text), {})
+            if not all(math.isfinite(value) for value in (lower, upper)) or lower == upper:
+                return summarize_verification(
+                    [], method=None, notes=["The bounds are not suitable for a numeric check."]
+                )
+            intervals = 2000
+            step = (upper - lower) / intervals
+            total = 0.0
+            for index in range(intervals + 1):
+                x_value = lower + index * step
+                weight = 1 if index in (0, intervals) else (4 if index % 2 else 2)
+                total += weight * evaluate(integrand_ast, {variable_name: x_value})
+            numeric = total * step / 3
+            proposed = float(
+                sympy.N(
+                    to_sympy(parse_expression(solution.final_answer.values[0])),
+                    15,
+                )
+            )
+            tolerance = 1e-4 * max(1.0, abs(proposed), abs(numeric))
+            passed = abs(numeric - proposed) <= tolerance
+            checks = [
+                VerificationCheck(
+                    name="Numerically integrate the original expression",
+                    outcome=CheckOutcome.PASS if passed else CheckOutcome.FAIL,
+                    detail=(
+                        f"Simpson's rule gives {numeric:.10g}; the proposed value is "
+                        f"{proposed:.10g}."
+                    ),
+                )
+            ]
+            return summarize_verification(
+                checks,
+                method="Independent numerical quadrature (Simpson's rule)",
+                notes=["The numeric check uses 2000 subintervals over the stated bounds."],
+            )
+        except (ValueError, ZeroDivisionError, TypeError, OverflowError):
+            return summarize_verification(
+                [],
+                method=None,
+                notes=["The independent numeric quadrature could not evaluate this integrand."],
+            )
+
+    def _verify_limit(
+        self, question: ParsedQuestion, solution: SolutionResult, context: SolveContext
+    ) -> VerificationResult:
+        variable_name = question.parameters.get("variable", "x")
+        point_text = question.parameters.get("point", "0")
+        try:
+            point = evaluate(parse_expression(point_text), {})
+        except (ValueError, ZeroDivisionError, TypeError, OverflowError):
+            return summarize_verification(
+                [], method=None, notes=["The limit point could not be evaluated numerically."]
+            )
+        expression_ast = parse_expression(question.normalized_text)
+        kind = solution.final_answer.kind
+
+        if kind in ("limit_does_not_exist", "limit_diverges"):
+            try:
+                left = evaluate(expression_ast, {variable_name: point - 1e-4})
+                right = evaluate(expression_ast, {variable_name: point + 1e-4})
+            except (ValueError, ZeroDivisionError, TypeError, OverflowError):
+                return summarize_verification(
+                    [],
+                    method=None,
+                    notes=["Both sides of the limit could not be sampled independently."],
+                )
+            if kind == "limit_diverges":
+                passed = max(abs(left), abs(right)) > 100
+                detail = "At least one side grows large near the point."
+            else:
+                passed = (
+                    not math.isfinite(left) or not math.isfinite(right) or abs(left - right) > 1e-2
+                )
+                detail = "The two sides do not approach the same finite value."
+            return summarize_verification(
+                [
+                    VerificationCheck(
+                        name="Sample both sides of the limit",
+                        outcome=CheckOutcome.PASS if passed else CheckOutcome.FAIL,
+                        detail=detail,
+                    )
+                ],
+                method="Independent left/right numeric sampling",
+            )
+
+        if kind != "limit" or not solution.final_answer.values:
+            return summarize_verification(
+                [], method=None, notes=["The limit answer has no finite value to check."]
+            )
+        try:
+            proposed = float(
+                sympy.N(to_sympy(parse_expression(solution.final_answer.values[0])), 15)
+            )
+            errors: list[float] = []
+            for offset in (1e-3, 1e-4, 1e-5):
+                for direction in (-1, 1):
+                    sampled = evaluate(expression_ast, {variable_name: point + direction * offset})
+                    errors.append(abs(sampled - proposed))
+            passed = max(errors) <= 1e-2 * max(1.0, abs(proposed))
+            checks = [
+                VerificationCheck(
+                    name="Sample both sides of the limit",
+                    outcome=CheckOutcome.PASS if passed else CheckOutcome.FAIL,
+                    detail=(
+                        f"Values near the point approach {proposed:.10g}; the largest sampled "
+                        f"deviation is {max(errors):.3g}."
+                    ),
+                )
+            ]
+            return summarize_verification(
+                checks,
+                method="Independent left/right numeric sampling",
+                notes=["The check samples both sides at distances 1e-3, 1e-4, and 1e-5."],
+            )
+        except (ValueError, ZeroDivisionError, TypeError, OverflowError):
+            return summarize_verification(
+                [], method=None, notes=["The limit could not be sampled independently."]
+            )
 
     def _verify_system(
         self, question: ParsedQuestion, solution: SolutionResult, context: SolveContext

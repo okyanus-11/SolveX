@@ -39,6 +39,22 @@ _DERIVATIVE_PREFIX = re.compile(
 )
 _DDX_PREFIX = re.compile(r"^d\s*/\s*d([a-zA-Z])\s+(.+)$", re.IGNORECASE | re.DOTALL)
 _RESPECT_TO_SUFFIX = re.compile(r"\s+with\s+respect\s+to\s+([a-zA-Z])\s*[?.!]*$", re.IGNORECASE)
+_DEFINITE_INTEGRAL = re.compile(
+    r"^(?:the\s+)?(?:definite\s+)?integral\s+from\s+(?P<lower>.+?)\s+to\s+"
+    r"(?P<upper>.+?)\s+of\s+(?P<body>.+)$",
+    re.IGNORECASE | re.DOTALL,
+)
+_INDEFINITE_INTEGRAL = re.compile(
+    r"^(?:the\s+)?(?:(?:indefinite\s+)?integral\s+of|integrate|antiderivative\s+of)\s+"
+    r"(?P<body>.+)$",
+    re.IGNORECASE | re.DOTALL,
+)
+_LIMIT = re.compile(
+    r"^(?:the\s+)?limit\s+of\s+(?P<expression>.+?)\s+as\s+(?P<variable>[a-zA-Z])\s*"
+    r"(?:->|→|approaches|to)\s*(?P<point>.+)$",
+    re.IGNORECASE | re.DOTALL,
+)
+_DIFFERENTIAL_SUFFIX = re.compile(r"\s*d([a-zA-Z])\s*$", re.IGNORECASE)
 
 _ALLOWED_MATH_CHARACTERS = re.compile(r"^[0-9A-Za-z\s+\-*/^().=;π²³⁴⁵⁶⁷⁸⁹⁰¹]+$")
 
@@ -107,10 +123,17 @@ class QuestionParser:
             cleaned = " ".join(raw_text.split())
         language = "tr" if any(character in _TURKISH_CHARACTERS for character in cleaned) else "en"
 
-        math_text, problem_type, topic, unknown_hint = self._interpret(cleaned)
+        math_text, problem_type, topic, unknown_hint, parameters = self._interpret(cleaned)
 
         subject = subject_hint
         confidence = 0.99 if subject_hint is not None else 0.0
+        if subject is None and problem_type in (
+            ProblemType.DERIVATIVE,
+            ProblemType.INTEGRAL,
+            ProblemType.LIMIT,
+        ):
+            subject = Subject.MATHEMATICS
+            confidence = 0.96
         if subject is None:
             detected = self._detect_subject(raw_text, math_text)
             if detected is not None:
@@ -142,12 +165,15 @@ class QuestionParser:
             topic=topic,
             problem_type=problem_type,
             equations=equations,
+            parameters=parameters,
             unknowns=unknowns,
             confidence=confidence,
             warnings=warnings,
         )
 
-    def _interpret(self, text: str) -> tuple[str, ProblemType, str | None, str | None]:
+    def _interpret(
+        self, text: str
+    ) -> tuple[str, ProblemType, str | None, str | None, dict[str, str]]:
         working = text
 
         # Strip common instructional language before recognizing mathematical syntax.
@@ -165,6 +191,11 @@ class QuestionParser:
                     changed = True
                     break
 
+        working = self._strip_trailing_punctuation(working)
+        special = self._interpret_calculus(working)
+        if special is not None:
+            return special
+
         # Derivative requests have their own grammar and variable.
         derivative_match = _DERIVATIVE_PREFIX.match(working)
         if derivative_match:
@@ -175,15 +206,13 @@ class QuestionParser:
                 variable = respect_match.group(1)
                 expression = expression[: respect_match.start()].strip()
             expression = self._strip_trailing_punctuation(expression)
-            return expression, ProblemType.DERIVATIVE, "Differentiation", variable
+            return expression, ProblemType.DERIVATIVE, "Differentiation", variable, {}
 
         ddx_match = _DDX_PREFIX.match(working)
         if ddx_match:
             variable = ddx_match.group(1)
             expression = self._strip_trailing_punctuation(ddx_match.group(2).strip())
-            return expression, ProblemType.DERIVATIVE, "Differentiation", variable
-
-        working = self._strip_trailing_punctuation(working)
+            return expression, ProblemType.DERIVATIVE, "Differentiation", variable, {}
 
         if "=" in working:
             equations = [part.strip() for part in working.split(";") if part.strip()]
@@ -193,13 +222,81 @@ class QuestionParser:
                     ProblemType.SYSTEM,
                     "Systems of equations",
                     solve_variable,
+                    {},
                 )
-            return working, ProblemType.EQUATION, "Equations", solve_variable
+            return working, ProblemType.EQUATION, "Equations", solve_variable, {}
 
         topic = "Arithmetic"
         if any(character.isalpha() for character in working):
             topic = "Algebra"
-        return working, ProblemType.EXPRESSION, topic, solve_variable
+        return working, ProblemType.EXPRESSION, topic, solve_variable, {}
+
+    def _interpret_calculus(
+        self, text: str
+    ) -> tuple[str, ProblemType, str, str, dict[str, str]] | None:
+        """Recognize integration and limit requests before ordinary algebra."""
+
+        definite = _DEFINITE_INTEGRAL.match(text)
+        if definite:
+            expression, variable = self._split_integral_body(definite.group("body"))
+            if expression is None:
+                return None
+            return (
+                expression,
+                ProblemType.INTEGRAL,
+                "Definite integration",
+                variable,
+                {
+                    "variable": variable,
+                    "lower": definite.group("lower").strip(),
+                    "upper": definite.group("upper").strip(),
+                },
+            )
+
+        indefinite = _INDEFINITE_INTEGRAL.match(text)
+        if indefinite:
+            expression, variable = self._split_integral_body(indefinite.group("body"))
+            if expression is None:
+                return None
+            return (
+                expression,
+                ProblemType.INTEGRAL,
+                "Integration",
+                variable,
+                {"variable": variable},
+            )
+
+        limit = _LIMIT.match(text)
+        if limit:
+            expression = self._strip_trailing_punctuation(limit.group("expression").strip())
+            variable = limit.group("variable")
+            return (
+                expression,
+                ProblemType.LIMIT,
+                "Limits",
+                variable,
+                {
+                    "variable": variable,
+                    "point": self._strip_trailing_punctuation(limit.group("point").strip()),
+                },
+            )
+        return None
+
+    def _split_integral_body(self, body: str) -> tuple[str | None, str]:
+        expression = body.strip()
+        respect = _RESPECT_TO_SUFFIX.search(expression)
+        variable = "x"
+        if respect:
+            variable = respect.group(1)
+            expression = expression[: respect.start()].strip()
+        differential = _DIFFERENTIAL_SUFFIX.search(expression)
+        if differential:
+            variable = differential.group(1)
+            expression = expression[: differential.start()].strip()
+        expression = self._strip_trailing_punctuation(expression)
+        if not expression:
+            return None, variable
+        return expression, variable
 
     def _strip_trailing_punctuation(self, text: str) -> str:
         value = re.sub(r"[?.!]+\s*$", "", text.strip())

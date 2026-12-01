@@ -27,7 +27,12 @@ from solvex.engines.base.results import (
     unsupported_result,
 )
 from solvex.engines.mathematics.expression import to_sympy
-from solvex.engines.mathematics.parser import Relation, parse_relation, parse_system
+from solvex.engines.mathematics.parser import (
+    Relation,
+    parse_expression,
+    parse_relation,
+    parse_system,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +73,8 @@ class MathematicsEngine(SolverEngine):
                 ProblemType.EQUATION,
                 ProblemType.SYSTEM,
                 ProblemType.DERIVATIVE,
+                ProblemType.INTEGRAL,
+                ProblemType.LIMIT,
             ],
             offline=True,
             requires_ai=False,
@@ -76,6 +83,8 @@ class MathematicsEngine(SolverEngine):
                 "Single-variable polynomial equations up to degree four.",
                 "Only real roots of polynomial equations are reported.",
                 "Linear systems of up to four equations and four unknowns.",
+                "Indefinite and definite integration over one variable, with finite bounds.",
+                "Two-sided limits at finite points when SymPy can evaluate both directions.",
                 "The supported function list is limited to common elementary functions.",
             ],
         )
@@ -101,6 +110,10 @@ class MathematicsEngine(SolverEngine):
         try:
             if question.problem_type is ProblemType.DERIVATIVE:
                 result = self._solve_derivative(question, context)
+            elif question.problem_type is ProblemType.INTEGRAL:
+                result = self._solve_integral(question, context)
+            elif question.problem_type is ProblemType.LIMIT:
+                result = self._solve_limit(question, context)
             elif question.problem_type is ProblemType.SYSTEM:
                 result = self._solve_system(question, context)
             elif question.problem_type is ProblemType.EQUATION:
@@ -820,6 +833,290 @@ class MathematicsEngine(SolverEngine):
             method="Solving a linear system by Gaussian elimination",
             assumptions=[f"{name} is treated as a real variable." for name in symbol_names],
             confidence=0.97,
+        )
+
+    def _solve_integral(self, question: ParsedQuestion, context: SolveContext) -> SolutionResult:
+        relation = parse_relation(question.normalized_text)
+        if relation.right is not None:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "Integration expects an expression, not an equation.",
+            )
+
+        context.check_cancelled()
+        expression = to_sympy(relation.left)
+        variable_name = question.parameters.get("variable", "x")
+        variable = sympy.Symbol(variable_name)
+        variables = expression.free_symbols
+        if variables - {variable}:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "Integration with more than one variable is not supported yet.",
+            )
+
+        lower_text = question.parameters.get("lower")
+        upper_text = question.parameters.get("upper")
+        if lower_text is not None and upper_text is not None:
+            try:
+                lower = to_sympy(parse_expression(lower_text))
+                upper = to_sympy(parse_expression(upper_text))
+            except QuestionParseError as exc:
+                return failed_result(question, self.engine_id, str(exc))
+            if lower.free_symbols or upper.free_symbols:
+                return unsupported_result(
+                    question,
+                    self.engine_id,
+                    "Definite-integration bounds must be numeric or symbolic constants, "
+                    "not unknown variables.",
+                )
+            context.check_cancelled()
+            try:
+                value = sympy.integrate(expression, (variable, lower, upper))
+            except Exception:
+                return unsupported_result(
+                    question,
+                    self.engine_id,
+                    "SOLVEX could not evaluate this definite integral safely.",
+                )
+            if value.has(sympy.Integral):
+                return unsupported_result(
+                    question,
+                    self.engine_id,
+                    "This integral does not have an elementary closed form that SOLVEX can "
+                    "evaluate yet.",
+                )
+            value = sympy.simplify(value)
+            context.check_cancelled()
+            if value.has(sympy.zoo, sympy.nan, sympy.oo, -sympy.oo):
+                return failed_result(
+                    question,
+                    self.engine_id,
+                    "This definite integral is divergent or undefined on the given interval.",
+                )
+            if value.is_real is False:
+                return unsupported_result(
+                    question,
+                    self.engine_id,
+                    "The integral is not real. Complex-number results are not supported yet.",
+                )
+            display = _format_expression(value)
+            approximation = _decimal_note(value)
+            steps = [
+                ExplanationStep(
+                    title="Read the definite integral",
+                    detail=f"Integrate with respect to {variable_name} from the lower to the "
+                    "upper bound.",
+                    expression=(
+                        f"∫_{{{_format_expression(lower)}}}^{{{_format_expression(upper)}}} "
+                        f"{_format_expression(expression)} d{variable_name}"
+                    ),
+                ),
+                ExplanationStep(
+                    title="Find an antiderivative",
+                    detail="Apply the standard integration rules.",
+                    expression=(
+                        f"∫ {_format_expression(expression)} d{variable_name} = "
+                        f"{_format_expression(sympy.integrate(expression, variable))}"
+                    ),
+                ),
+                ExplanationStep(
+                    title="Evaluate at the bounds",
+                    detail="Subtract the antiderivative at the lower bound from its value at "
+                    "the upper bound.",
+                    expression=display,
+                ),
+            ]
+            if approximation:
+                steps[-1].detail += f" Its decimal approximation is approximately {approximation}."
+            return build_solution(
+                question,
+                self.engine_id,
+                status=SolutionStatus.SUCCESS,
+                answer=FinalAnswer(
+                    display=display,
+                    values=[sympy.sstr(value)],
+                    kind="definite_integral",
+                ),
+                steps=steps,
+                method="Symbolic antidifferentiation and evaluation at the bounds",
+                confidence=0.97,
+            )
+
+        context.check_cancelled()
+        try:
+            antiderivative = sympy.integrate(expression, variable)
+        except Exception:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "SOLVEX could not find an antiderivative for this expression.",
+            )
+        if antiderivative.has(sympy.Integral):
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "This integral does not have an elementary closed form that SOLVEX can "
+                "evaluate yet.",
+            )
+        simplified = sympy.simplify(antiderivative)
+        context.check_cancelled()
+        display = f"{_format_expression(simplified)} + C"
+        steps = [
+            ExplanationStep(
+                title="Read the indefinite integral",
+                detail=f"Integrate with respect to {variable_name}.",
+                expression=f"∫ {_format_expression(expression)} d{variable_name}",
+            ),
+            ExplanationStep(
+                title="Find the antiderivative",
+                detail="Apply the standard integration rules and include the arbitrary constant.",
+                expression=display,
+            ),
+        ]
+        return build_solution(
+            question,
+            self.engine_id,
+            status=SolutionStatus.SUCCESS,
+            answer=FinalAnswer(
+                display=display,
+                values=[_format_expression(simplified)],
+                kind="indefinite_integral",
+            ),
+            steps=steps,
+            method="Symbolic antidifferentiation",
+            assumptions=[f"{variable_name} is treated as a real variable."],
+            warnings=["The constant of integration C is arbitrary."],
+            confidence=0.96,
+        )
+
+    def _solve_limit(self, question: ParsedQuestion, context: SolveContext) -> SolutionResult:
+        relation = parse_relation(question.normalized_text)
+        if relation.right is not None:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "A limit expects an expression, not an equation.",
+            )
+        expression = to_sympy(relation.left)
+        variable_name = question.parameters.get("variable", "x")
+        variable = sympy.Symbol(variable_name)
+        if expression.free_symbols - {variable}:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "Limits with more than one variable are not supported yet.",
+            )
+        point_text = question.parameters.get("point", "0")
+        try:
+            point = to_sympy(parse_expression(point_text))
+        except QuestionParseError as exc:
+            return failed_result(question, self.engine_id, str(exc))
+        if point.free_symbols:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "The limit point must be a numeric or symbolic constant.",
+            )
+        if point.has(sympy.oo, -sympy.oo):
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "Limits at infinity are not supported yet; use a finite point.",
+            )
+
+        context.check_cancelled()
+        try:
+            right = sympy.limit(expression, variable, point, dir="+")
+            left = sympy.limit(expression, variable, point, dir="-")
+        except Exception:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "SOLVEX could not evaluate both sides of this limit safely.",
+            )
+        context.check_cancelled()
+
+        if right.has(sympy.AccumBounds) or left.has(sympy.AccumBounds) or right != left:
+            display = "The two-sided limit does not exist."
+            steps = [
+                ExplanationStep(
+                    title="Read the limit",
+                    expression=f"lim_{{{variable_name}→{_format_expression(point)}}} "
+                    f"{_format_expression(expression)}",
+                ),
+                ExplanationStep(
+                    title="Compare both directions",
+                    detail="The left-hand and right-hand limits are not the same finite value.",
+                    expression=display,
+                ),
+            ]
+            return build_solution(
+                question,
+                self.engine_id,
+                status=SolutionStatus.SUCCESS,
+                answer=FinalAnswer(display=display, values=[], kind="limit_does_not_exist"),
+                steps=steps,
+                method="Two-sided limit comparison",
+                confidence=0.94,
+            )
+        if right in (sympy.oo, -sympy.oo):
+            direction = "+∞" if right is sympy.oo else "-∞"
+            display = f"The limit diverges to {direction}."
+            return build_solution(
+                question,
+                self.engine_id,
+                status=SolutionStatus.SUCCESS,
+                answer=FinalAnswer(display=display, values=[], kind="limit_diverges"),
+                steps=[
+                    ExplanationStep(
+                        title="Read the limit",
+                        expression=f"lim_{{{variable_name}→{_format_expression(point)}}} "
+                        f"{_format_expression(expression)}",
+                    ),
+                    ExplanationStep(
+                        title="Evaluate the limit",
+                        detail="The expression grows without a finite bound near the point.",
+                        expression=display,
+                    ),
+                ],
+                method="Two-sided symbolic limit evaluation",
+                confidence=0.94,
+            )
+        if right.has(sympy.zoo, sympy.nan):
+            return failed_result(
+                question,
+                self.engine_id,
+                "This limit is undefined or cannot be evaluated safely.",
+            )
+
+        value = sympy.simplify(right)
+        display = _format_expression(value)
+        steps = [
+            ExplanationStep(
+                title="Read the limit",
+                expression=f"lim_{{{variable_name}→{_format_expression(point)}}} "
+                f"{_format_expression(expression)}",
+            ),
+            ExplanationStep(
+                title="Evaluate both directions",
+                detail="The same finite value is approached from the left and the right.",
+                expression=f"lim = {display}",
+            ),
+        ]
+        return build_solution(
+            question,
+            self.engine_id,
+            status=SolutionStatus.SUCCESS,
+            answer=FinalAnswer(
+                display=display,
+                values=[_format_expression(value)],
+                kind="limit",
+            ),
+            steps=steps,
+            method="Two-sided symbolic limit evaluation",
+            confidence=0.96,
         )
 
     def _solve_derivative(self, question: ParsedQuestion, context: SolveContext) -> SolutionResult:

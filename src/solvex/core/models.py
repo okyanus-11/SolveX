@@ -50,6 +50,8 @@ class ProblemType(StrEnum):
     EXPRESSION = "expression"
     EQUATION = "equation"
     DERIVATIVE = "derivative"
+    INTEGRAL = "integral"
+    LIMIT = "limit"
     SYSTEM = "system"
     UNKNOWN = "unknown"
 
@@ -127,6 +129,7 @@ class ParsedQuestion(BaseModel):
     givens: list[str] = Field(default_factory=list)
     unknowns: list[str] = Field(default_factory=list)
     equations: list[str] = Field(default_factory=list)
+    parameters: dict[str, str] = Field(default_factory=dict)
     units: list[str] = Field(default_factory=list)
     constraints: list[str] = Field(default_factory=list)
     source_regions: list[SourceRegion] = Field(default_factory=list)

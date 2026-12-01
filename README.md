@@ -24,7 +24,7 @@ an internet connection or a language model.
 | Linear and quadratic equations | Working |
 | Cubic and quartic polynomials (real roots) | Working |
 | Linear systems (up to four unknowns) | Working |
-| Symbolic differentiation | Working |
+| Symbolic differentiation, integration, and two-sided limits | Working |
 | Descriptive statistics and simple probability | Working |
 | Molar mass, equation balancing, gram/mole conversion | Working |
 | Constrained kinematics and mechanics quantities | Working |
@@ -48,7 +48,9 @@ Supported typed examples:
 x^2 - 5x + 6 = 0
 x^3 - 6x^2 + 11x - 6 = 0
 2x + y = 5; x - y = 1
-derivative of x^3 - 3x
+integral of x^2 dx
+integral from 0 to 2 of x^2 dx
+limit of (sin(x))/x as x -> 0
 mean of 2, 4, 6
 balance H2 + O2 -> H2O
 molar mass of Ca(OH)2
@@ -210,7 +212,7 @@ offscreen Qt platform by developers; it is not part of the automated suite yet.
 
 The next milestones, in order:
 
-1. Expand mathematics with integration, limits, and matrix tools.
+1. Expand mathematics with matrix tools and complex-number arithmetic.
 2. Add biology, history, geography, and literature through reviewed local references or
    optional AI interpretation.
 3. Add optional local or remote AI for explanation only, with explicit consent.
@@ -225,7 +227,8 @@ Features are advertised only after they have an implementation and tests.
   roots are not reported.
 - Linear systems are limited to four equations and four unknowns. Nonlinear systems and
   parameterized solution families are not displayed.
-- Integration, limits, and matrix operations are not implemented yet.
+- Integration is limited to one variable and finite definite bounds. Limits at infinity
+  and matrix operations are not implemented yet.
 - Function support is limited to `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sqrt`,
   `exp`, `log`, `ln`, and `abs`.
 - Physics uses a constrained given/target syntax, not free-form word-problem parsing.

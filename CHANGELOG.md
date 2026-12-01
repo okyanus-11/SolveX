@@ -22,6 +22,10 @@ All notable changes to SOLVEX are documented in this file. The project follows
 - Physics engine for constrained kinematics and mechanics quantities with SI conversion
   and inverse-relation verification.
 - Computer-science engine for base conversion and a bounded algorithm-complexity table.
+- Indefinite and definite integration over one variable, with differentiation and
+  numerical-quadrature verification respectively.
+- Two-sided limits at finite points, including explicit non-existence and divergence
+  results, with independent left/right sampling.
 - Subject detection for statistics, chemistry, physics, and computer science.
 - Subject selector entries and practice/history integration for the new engines.
 
@@ -32,7 +36,7 @@ All notable changes to SOLVEX are documented in this file. The project follows
 
 ### Not yet implemented
 
-- Integration, limits, matrices, and complex-number arithmetic.
+- Matrices, complex-number arithmetic, and limits at infinity.
 - Biology, history, geography, and literature.
 - Optional AI explanation.
 - Windows packaging and installer.
