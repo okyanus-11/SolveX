@@ -246,8 +246,8 @@ def _integer_solution(vector: sympy.Matrix) -> list[int] | None:
     if any(value <= 0 for value in integers):
         return None
     divisor = 0
-    for value in integers:
-        divisor = math.gcd(divisor, int(value))
+    for integer in integers:
+        divisor = math.gcd(divisor, integer)
     if divisor > 1:
         integers = [value // divisor for value in integers]
     return integers

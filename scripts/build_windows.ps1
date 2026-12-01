@@ -11,8 +11,11 @@ if (-not (Test-Path $python)) {
 & $python -m pip install -e ".[dev,ocr,build]"
 if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed." }
 
+& $python -m ruff format --check .
+if ($LASTEXITCODE -ne 0) { throw "Ruff formatting failed." }
+
 & $python -m ruff check .
-if ($LASTEXITCODE -ne 0) { throw "Ruff failed." }
+if ($LASTEXITCODE -ne 0) { throw "Ruff lint failed." }
 
 & $python -m pytest -q
 if ($LASTEXITCODE -ne 0) { throw "Tests failed." }

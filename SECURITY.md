@@ -9,7 +9,7 @@ GitHub Security Advisories if available. Do not open a public issue containing a
 exploit or sensitive user data. A dedicated security contact may be added in a later
 release; until then, use the repository's GitHub Security Advisory channel.
 
-## Current security posture (1.0.0)
+## Current security posture (1.0.2)
 
 - The mathematics parser is a restricted tokenizer and recursive-descent parser. It
   produces an internal syntax tree and does not use Python `eval`, `exec`, or SymPy's

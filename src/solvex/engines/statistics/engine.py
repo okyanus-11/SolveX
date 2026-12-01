@@ -73,7 +73,7 @@ def _format_number(value: Fraction | sympy.Expr) -> str:
         return _format_number(Fraction(int(simplified.p), int(simplified.q)))
     text = sympy.sstr(simplified).replace("**", "^")
     try:
-            decimal = float(simplified.evalf(12))  # type: ignore
+        decimal = float(simplified.evalf(12))  # type: ignore
     except (TypeError, ValueError, OverflowError):
         return text
     if math.isfinite(decimal):  # type: ignore

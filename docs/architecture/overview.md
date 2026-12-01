@@ -1,6 +1,6 @@
 # SOLVEX architecture overview
 
-Status: implementation 1.0.0
+Status: implementation 1.0.2
 
 SOLVEX is a modular monolith. The desktop process contains clearly separated layers, and
 each solving engine is independently testable. No remote services are involved in the

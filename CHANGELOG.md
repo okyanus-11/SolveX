@@ -3,6 +3,22 @@
 All notable changes to SOLVEX are documented in this file. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] - 2026-12-01
+
+### Changed
+
+- Corrected version consistency across pyproject.toml, __init__.py, README, CHANGELOG,
+  SECURITY, and docs.
+- Fixed ruff formatting issue in statistics engine.
+- Improved mypy compliance in chemistry formulas.
+- Updated build script to enforce ruff formatting.
+
+## [1.0.1] - 2026-12-01
+
+### Changed
+
+- Post-release audit fixes for licensing wording, security docs, and type annotations.
+
 ## [1.0.0] - 2026-12-01
 
 ### Added
