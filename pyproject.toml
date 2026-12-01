@@ -4,12 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "solvex"
-version = "0.2.0"
+version = "0.3.0"
 description = "Offline-first educational desktop application that solves, verifies, and explains academic problems."
 readme = "README.md"
 requires-python = ">=3.14"
 authors = [{ name = "SOLVEX contributors" }]
-keywords = ["education", "mathematics", "offline-first", "pyside6"]
+keywords = ["education", "mathematics", "science", "offline-first", "pyside6"]
 dependencies = [
     "PySide6>=6.8,<7",
     "pydantic>=2.9,<3",
@@ -55,6 +55,9 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 # These files intentionally contain Unicode mathematical notation (minus, multiplication,
 # full-width forms) that the parser normalizes.
 "src/solvex/engines/mathematics/parser.py" = ["RUF001"]
+"src/solvex/engines/chemistry/engine.py" = ["RUF001"]
+"src/solvex/engines/physics/engine.py" = ["RUF001"]
+"src/solvex/verification/physics.py" = ["RUF001"]
 "tests/unit/test_math_parser.py" = ["RUF001"]
 
 [tool.mypy]

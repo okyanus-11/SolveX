@@ -1,6 +1,6 @@
 # SOLVEX architecture overview
 
-Status: implementation 0.2.0
+Status: implementation 0.3.0
 
 SOLVEX is a modular monolith. The desktop process contains clearly separated layers, and
 each solving engine is independently testable. No remote services are involved in the
@@ -15,7 +15,7 @@ PySide6 views
 QuestionService -> QuestionParser -> ParsedQuestion
     |
 Orchestrator
-    |-- EngineRegistry -> SolverEngine (MathematicsEngine in 0.2.0)
+    |-- EngineRegistry -> Mathematics, Statistics, Chemistry, Physics, CS engines
     |-- VerificationService -> subject verifier
     |-- ExplanationBuilder -> Explanation
     |
@@ -78,8 +78,15 @@ Every engine implements `SolverEngine`:
 - `solve` returns the common `SolutionResult` contract.
 - `health_check` lets the UI report availability.
 
-The mathematics engine in 0.1.0 handles arithmetic, simplification, single-variable
-linear and quadratic equations with real roots, and differentiation.
+The mathematics engine handles arithmetic, simplification, single-variable polynomial
+equations up to degree four, linear systems, and differentiation. Statistics covers
+descriptive statistics and simple probability. Chemistry covers formula parsing, molar
+mass, balancing, and gram/mole conversion. Physics uses a constrained given/target
+syntax with SI conversion. Computer science covers base conversion and a bounded
+complexity reference. Each engine declares its limitations in `EngineCapabilities`.
+
+Check mode compares only the final answer; Exam Prep generates questions in the
+supported syntax and routes them through the same solver and verifier.
 
 ### Persistence
 

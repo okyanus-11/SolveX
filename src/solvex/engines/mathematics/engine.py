@@ -27,11 +27,13 @@ from solvex.engines.base.results import (
     unsupported_result,
 )
 from solvex.engines.mathematics.expression import to_sympy
-from solvex.engines.mathematics.parser import Relation, parse_relation
+from solvex.engines.mathematics.parser import Relation, parse_relation, parse_system
 
 logger = logging.getLogger(__name__)
 
 _MAX_QUADRATIC_DEGREE = 2
+_MAX_POLYNOMIAL_DEGREE = 4
+_MAX_SYSTEM_VARIABLES = 4
 _LINEAR_DEGREE = 1
 
 
@@ -64,15 +66,16 @@ class MathematicsEngine(SolverEngine):
             problem_types=[
                 ProblemType.EXPRESSION,
                 ProblemType.EQUATION,
+                ProblemType.SYSTEM,
                 ProblemType.DERIVATIVE,
             ],
             offline=True,
             requires_ai=False,
             languages=["en"],
             limitations=[
-                "Single-variable linear and quadratic equations only.",
-                "Quadratic equations are solved over the real numbers.",
-                "Complex numbers, systems, and higher-degree equations are not supported.",
+                "Single-variable polynomial equations up to degree four.",
+                "Only real roots of polynomial equations are reported.",
+                "Linear systems of up to four equations and four unknowns.",
                 "The supported function list is limited to common elementary functions.",
             ],
         )
@@ -98,6 +101,8 @@ class MathematicsEngine(SolverEngine):
         try:
             if question.problem_type is ProblemType.DERIVATIVE:
                 result = self._solve_derivative(question, context)
+            elif question.problem_type is ProblemType.SYSTEM:
+                result = self._solve_system(question, context)
             elif question.problem_type is ProblemType.EQUATION:
                 result = self._solve_equation(question, context)
             elif question.problem_type is ProblemType.EXPRESSION:
@@ -281,12 +286,13 @@ class MathematicsEngine(SolverEngine):
             return self._solve_linear(question, relation, polynomial, variable)
         if degree == _MAX_QUADRATIC_DEGREE:
             return self._solve_quadratic(question, relation, polynomial, variable)
+        if degree <= _MAX_POLYNOMIAL_DEGREE:
+            return self._solve_polynomial(question, relation, polynomial, variable)
 
         return unsupported_result(
             question,
             self.engine_id,
-            "Equations above degree two are not supported yet. "
-            "SOLVEX currently solves linear and quadratic equations.",
+            "Polynomial equations above degree four are not supported yet.",
         )
 
     def _solve_constant_equation(
@@ -508,6 +514,312 @@ class MathematicsEngine(SolverEngine):
             method="Factoring or using the quadratic formula",
             assumptions=[f"{variable_name} is treated as a real variable."],
             confidence=0.98,
+        )
+
+    def _solve_polynomial(
+        self,
+        question: ParsedQuestion,
+        relation: Relation,
+        polynomial: sympy.Poly,
+        variable: sympy.Symbol,
+    ) -> SolutionResult:
+        degree = int(polynomial.degree())
+        variable_name = str(variable)
+        difference = polynomial.as_expr()
+
+        try:
+            root_map = sympy.roots(polynomial)
+        except Exception:
+            root_map = {}
+        if not root_map:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "SOLVEX could not find exact roots for this polynomial. "
+                "It currently supports degree-three and degree-four polynomials whose "
+                "roots can be expressed exactly.",
+            )
+
+        real_roots: list[sympy.Expr] = []
+        complex_count = 0
+        for root, multiplicity in root_map.items():
+            if root.is_real is True:
+                if not any(sympy.simplify(root - existing) == 0 for existing in real_roots):
+                    real_roots.append(root)
+            elif root.is_real is False:
+                complex_count += int(multiplicity)
+            else:
+                return unsupported_result(
+                    question,
+                    self.engine_id,
+                    "This polynomial has roots whose real or complex nature could not be "
+                    "established safely.",
+                )
+
+        real_roots = sorted(real_roots, key=sympy.default_sort_key)
+        factorized = sympy.factor(difference)
+        steps = [
+            ExplanationStep(
+                title="Recognise the equation",
+                detail=f"This is a degree-{degree} polynomial equation in {variable_name}.",
+                expression=relation.source,
+            )
+        ]
+        if factorized != difference:
+            steps.append(
+                ExplanationStep(
+                    title="Factorise the polynomial",
+                    detail="Write the polynomial as a product of lower-degree factors.",
+                    expression=f"{_format_expression(factorized)} = 0",
+                )
+            )
+        else:
+            steps.append(
+                ExplanationStep(
+                    title="Find exact roots",
+                    detail="Solve the polynomial exactly and keep the real roots.",
+                    expression=f"{_format_expression(difference)} = 0",
+                )
+            )
+
+        warnings: list[str] = []
+        if complex_count:
+            warnings.append(
+                "Complex roots are not reported in this build; only real roots are shown."
+            )
+
+        if not real_roots:
+            steps.append(
+                ExplanationStep(
+                    title="State the result",
+                    detail="Every exact root of this polynomial is non-real.",
+                    expression="No real solutions",
+                )
+            )
+            return build_solution(
+                question,
+                self.engine_id,
+                status=SolutionStatus.SUCCESS,
+                answer=FinalAnswer(
+                    display="No real solutions",
+                    values=[],
+                    kind="no_real_solution",
+                ),
+                steps=steps,
+                method=f"Exact root finding for a degree-{degree} polynomial",
+                assumptions=[f"{variable_name} is treated as a real variable."],
+                warnings=warnings,
+                confidence=0.96,
+            )
+
+        answer_display = " or ".join(
+            f"{variable_name} = {_format_expression(root)}" for root in real_roots
+        )
+        steps.append(
+            ExplanationStep(
+                title="State the real solutions",
+                detail="Every value shown satisfies the original polynomial equation.",
+                expression=answer_display,
+            )
+        )
+        return build_solution(
+            question,
+            self.engine_id,
+            status=SolutionStatus.SUCCESS,
+            answer=FinalAnswer(
+                display=answer_display,
+                values=[sympy.sstr(root) for root in real_roots],
+                kind="equation_solution",
+            ),
+            steps=steps,
+            method=f"Exact root finding for a degree-{degree} polynomial",
+            assumptions=[f"{variable_name} is treated as a real variable."],
+            warnings=warnings,
+            confidence=0.96,
+        )
+
+    def _solve_system(self, question: ParsedQuestion, context: SolveContext) -> SolutionResult:
+        context.check_cancelled()
+        relations = parse_system(question.normalized_text)
+        equations: list[sympy.Expr] = []
+        symbols: set[sympy.Symbol] = set()
+        for relation in relations:
+            if relation.right is None:
+                continue
+            equation = to_sympy(relation.left) - to_sympy(relation.right)
+            equations.append(equation)
+            symbols |= equation.free_symbols
+
+        if len(relations) > _MAX_SYSTEM_VARIABLES:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "Systems with more than four equations are not supported yet.",
+            )
+        sorted_symbols = sorted(symbols, key=str)
+        if len(sorted_symbols) > _MAX_SYSTEM_VARIABLES:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "Systems with more than four unknowns are not supported yet.",
+            )
+
+        if not sorted_symbols:
+            true_system = all(sympy.simplify(equation) == 0 for equation in equations)
+            display = (
+                "The system is true for all values."
+                if true_system
+                else "No solution; the equations contradict each other."
+            )
+            return build_solution(
+                question,
+                self.engine_id,
+                status=SolutionStatus.SUCCESS,
+                answer=FinalAnswer(
+                    display=display,
+                    values=[],
+                    kind="system_identity" if true_system else "system_no_solution",
+                ),
+                steps=[
+                    ExplanationStep(
+                        title="Read the system",
+                        expression="\n".join(relation.source for relation in relations),
+                    ),
+                    ExplanationStep(
+                        title="Evaluate the constants",
+                        detail="There are no unknowns, so compare the two sides directly.",
+                        expression=display,
+                    ),
+                ],
+                method="Comparing a constant linear system",
+                warnings=["There are no variables to solve for in this system."],
+                confidence=0.98,
+            )
+
+        try:
+            polynomials = [sympy.Poly(equation, *sorted_symbols) for equation in equations]
+        except PolynomialError:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "Only linear systems are supported. This system contains a non-polynomial "
+                "relationship.",
+            )
+        if any(polynomial.total_degree() > 1 for polynomial in polynomials):
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "Only linear systems are supported. A product or power of unknowns makes "
+                "this system nonlinear.",
+            )
+
+        context.check_cancelled()
+        try:
+            solution_set = sympy.linsolve(equations, sorted_symbols)
+        except Exception:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "SOLVEX could not solve this system safely. Check the equations and try again.",
+            )
+
+        symbol_names = [str(symbol) for symbol in sorted_symbols]
+        variable_names = ", ".join(symbol_names)
+        base_steps = [
+            ExplanationStep(
+                title="Write the system",
+                detail=f"Solve for {variable_names} simultaneously.",
+                expression="\n".join(relation.source for relation in relations),
+            ),
+            ExplanationStep(
+                title="Check that the system is linear",
+                detail="Every unknown appears only to the first power and is not multiplied "
+                "by another unknown.",
+                expression=variable_names,
+            ),
+        ]
+
+        if solution_set is sympy.EmptySet:
+            display = "No solution; the equations are inconsistent."
+            return build_solution(
+                question,
+                self.engine_id,
+                status=SolutionStatus.SUCCESS,
+                answer=FinalAnswer(display=display, values=[], kind="system_no_solution"),
+                steps=[
+                    *base_steps,
+                    ExplanationStep(
+                        title="State the result",
+                        detail="The elimination process produces a contradiction.",
+                        expression=display,
+                    ),
+                ],
+                method="Solving a linear system by Gaussian elimination",
+                assumptions=[f"{name} is treated as a real variable." for name in symbol_names],
+                confidence=0.95,
+            )
+
+        if not isinstance(solution_set, sympy.FiniteSet) or len(solution_set) != 1:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "The system does not have exactly one solution that SOLVEX can express.",
+            )
+
+        values = next(iter(solution_set))
+        if any(getattr(value, "free_symbols", set()) for value in values):
+            display = "Infinitely many solutions; the equations are dependent."
+            return build_solution(
+                question,
+                self.engine_id,
+                status=SolutionStatus.SUCCESS,
+                answer=FinalAnswer(display=display, values=[], kind="system_infinite"),
+                steps=[
+                    *base_steps,
+                    ExplanationStep(
+                        title="State the result",
+                        detail="At least one unknown remains free, so the system does not have a "
+                        "single numeric solution.",
+                        expression=display,
+                    ),
+                ],
+                method="Solving a linear system by Gaussian elimination",
+                assumptions=[f"{name} is treated as a real variable." for name in symbol_names],
+                warnings=["Parameterized solution families are not displayed yet."],
+                confidence=0.94,
+            )
+
+        assignments = list(zip(sorted_symbols, values, strict=True))
+        display = ", ".join(
+            f"{symbol} = {_format_expression(value)}" for symbol, value in assignments
+        )
+        steps = [
+            *base_steps,
+            ExplanationStep(
+                title="Eliminate and back-substitute",
+                detail="Use Gaussian elimination to reduce the system, then substitute back "
+                "to recover each unknown.",
+                expression=display,
+            ),
+            ExplanationStep(
+                title="State the solution",
+                detail="The values satisfy every equation in the system.",
+                expression=display,
+            ),
+        ]
+        return build_solution(
+            question,
+            self.engine_id,
+            status=SolutionStatus.SUCCESS,
+            answer=FinalAnswer(
+                display=display,
+                values=[f"{symbol} = {_format_expression(value)}" for symbol, value in assignments],
+                kind="system_solution",
+            ),
+            steps=steps,
+            method="Solving a linear system by Gaussian elimination",
+            assumptions=[f"{name} is treated as a real variable." for name in symbol_names],
+            confidence=0.97,
         )
 
     def _solve_derivative(self, question: ParsedQuestion, context: SolveContext) -> SolutionResult:

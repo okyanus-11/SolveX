@@ -70,7 +70,7 @@ class HomeView(QWidget):
         examples_row = QHBoxLayout()
         examples_row.setSpacing(8)
         examples_row.addWidget(_label("TRY AN EXAMPLE", "SectionLabel"))
-        for example in EXAMPLE_QUESTIONS:
+        for example in EXAMPLE_QUESTIONS[:4]:
             button = QPushButton(example)
             button.setObjectName("Chip")
             button.setCursor(Qt.CursorShape.PointingHandCursor)

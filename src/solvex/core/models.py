@@ -92,6 +92,14 @@ class CheckOutcome(StrEnum):
     SKIP = "skip"
 
 
+class CheckVerdict(StrEnum):
+    """The result of comparing a user's attempt with the solved answer."""
+
+    CORRECT = "correct"
+    INCORRECT = "incorrect"
+    UNCLEAR = "unclear"
+
+
 class SourceRegion(BaseModel):
     """Where a piece of extracted text came from in an image or PDF."""
 
@@ -194,9 +202,20 @@ class Explanation(BaseModel):
     sections: list[ExplanationSection] = Field(default_factory=list)
 
 
+class CheckReport(BaseModel):
+    """A transparent comparison of the student's attempt with the solved answer."""
+
+    verdict: CheckVerdict
+    attempt: str
+    expected: str
+    feedback: str
+    details: list[str] = Field(default_factory=list)
+
+
 class SolveOutcome(BaseModel):
     """Everything the presentation layer needs for one completed request."""
 
     question: ParsedQuestion
     solution: SolutionResult
     explanation: Explanation
+    check: CheckReport | None = None

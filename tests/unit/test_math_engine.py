@@ -83,10 +83,35 @@ def test_derivative_is_verified(services) -> None:
     assert solution.verification.status is VerificationStatus.VERIFIED
 
 
-def test_higher_degree_equation_is_unsupported(services) -> None:
+def test_cubic_equation_reports_real_roots(services) -> None:
+    outcome = solve(services, "x^3 - 6x^2 + 11x - 6 = 0")
+    solution = outcome.solution
+    assert solution.status is SolutionStatus.SUCCESS
+    assert set(solution.final_answer.values) == {"1", "2", "3"}
+    assert solution.verification.status is VerificationStatus.VERIFIED
+
+
+def test_cubic_with_complex_roots_reports_only_real_roots(services) -> None:
     outcome = solve(services, "x^3 - 1 = 0")
+    solution = outcome.solution
+    assert solution.status is SolutionStatus.SUCCESS
+    assert solution.final_answer.values == ["1"]
+    assert any("Complex roots" in warning for warning in solution.warnings)
+    assert solution.verification.status is VerificationStatus.VERIFIED
+
+
+def test_quartic_equation_is_solved(services) -> None:
+    outcome = solve(services, "x^4 - 5x^2 + 4 = 0")
+    solution = outcome.solution
+    assert solution.status is SolutionStatus.SUCCESS
+    assert set(solution.final_answer.values) == {"-2", "-1", "1", "2"}
+    assert solution.verification.status is VerificationStatus.VERIFIED
+
+
+def test_quintic_equation_is_unsupported(services) -> None:
+    outcome = solve(services, "x^5 - 1 = 0")
     assert outcome.solution.status is SolutionStatus.UNSUPPORTED
-    assert any("degree two" in warning for warning in outcome.solution.warnings)
+    assert any("degree four" in warning for warning in outcome.solution.warnings)
 
 
 def test_multi_variable_equation_is_unsupported(services) -> None:

@@ -21,6 +21,7 @@ from solvex.core.models import (
 from solvex.engines.base.interface import SolveContext
 from solvex.engines.mathematics.expression import (
     Expression,
+    SymbolNode,
     evaluate,
     free_symbols,
     to_sympy,
@@ -29,6 +30,7 @@ from solvex.engines.mathematics.parser import (
     Relation,
     parse_expression,
     parse_relation,
+    parse_system,
 )
 from solvex.verification.results import summarize_verification
 
@@ -48,6 +50,8 @@ class MathematicsVerifier:
     ) -> VerificationResult:
         context.check_cancelled()
         try:
+            if question.problem_type is ProblemType.SYSTEM:
+                return self._verify_system(question, solution, context)
             if question.problem_type is ProblemType.EQUATION:
                 return self._verify_equation(question, solution, context)
             if question.problem_type in (
@@ -146,6 +150,191 @@ class MathematicsVerifier:
                 "Each proposed solution is substituted back into the original equation.",
                 "Numeric residuals are evaluated independently of SymPy's solver.",
             ],
+        )
+
+    def _verify_system(
+        self, question: ParsedQuestion, solution: SolutionResult, context: SolveContext
+    ) -> VerificationResult:
+        relations = parse_system(question.normalized_text)
+        kind = solution.final_answer.kind
+        if kind in ("system_no_solution", "system_infinite", "system_identity"):
+            return summarize_verification(
+                [],
+                method=None,
+                notes=[
+                    "SOLVEX does not yet have an independent verifier for whether a system "
+                    "has zero, one, or infinitely many solutions."
+                ],
+            )
+        if kind != "system_solution":
+            return summarize_verification(
+                [],
+                method=None,
+                notes=["The proposed system answer has an unexpected form."],
+            )
+
+        values = solution.final_answer.values
+        if not values:
+            return summarize_verification(
+                [],
+                method=None,
+                notes=["The solution did not contain any values to substitute."],
+            )
+
+        checks: list[VerificationCheck] = []
+        assignments: dict[str, sympy.Expr] = {}
+        numeric_assignments: dict[str, float] = {}
+        for index, value_text in enumerate(values, start=1):
+            try:
+                value_relation = parse_relation(value_text)
+            except QuestionParseError as exc:
+                checks.append(
+                    VerificationCheck(
+                        name=f"Read proposed value {index}",
+                        outcome=CheckOutcome.FAIL,
+                        detail=f"The value could not be read: {exc}",
+                    )
+                )
+                continue
+
+            if not isinstance(value_relation.left, SymbolNode) or value_relation.right is None:
+                checks.append(
+                    VerificationCheck(
+                        name=f"Read proposed value {index}",
+                        outcome=CheckOutcome.FAIL,
+                        detail="Each proposed value must have the form x = value.",
+                    )
+                )
+                continue
+            if free_symbols(value_relation.right):
+                checks.append(
+                    VerificationCheck(
+                        name=f"Read proposed value {index}",
+                        outcome=CheckOutcome.FAIL,
+                        detail="A proposed value still contains an unknown variable.",
+                    )
+                )
+                continue
+
+            symbol_name = value_relation.left.name
+            if symbol_name in assignments:
+                checks.append(
+                    VerificationCheck(
+                        name=f"Read proposed value {index}",
+                        outcome=CheckOutcome.FAIL,
+                        detail=f"The variable {symbol_name} is assigned more than once.",
+                    )
+                )
+                continue
+            assignments[symbol_name] = to_sympy(value_relation.right)
+            try:
+                numeric_assignments[symbol_name] = evaluate(value_relation.right, {})
+            except (ValueError, ZeroDivisionError, OverflowError):
+                checks.append(
+                    VerificationCheck(
+                        name=f"Evaluate {symbol_name} numerically",
+                        outcome=CheckOutcome.SKIP,
+                        detail="The value is outside the independent numeric evaluator's domain.",
+                    )
+                )
+
+        all_variables: set[str] = set()
+        for relation in relations:
+            if relation.right is not None:
+                all_variables |= free_symbols(relation.left) | free_symbols(relation.right)
+        if set(assignments) != all_variables:
+            checks.append(
+                VerificationCheck(
+                    name="Check the assigned variables",
+                    outcome=CheckOutcome.FAIL,
+                    detail=(
+                        f"The system uses {sorted(all_variables) or 'no variables'}; "
+                        f"the answer assigns {sorted(assignments) or 'no variables'}."
+                    ),
+                )
+            )
+            return summarize_verification(
+                checks,
+                method="Substitution into every equation in the system",
+                notes=["The proposed assignment does not match the system's variables."],
+            )
+
+        for index, relation in enumerate(relations, start=1):
+            context.check_cancelled()
+            if relation.right is None:
+                continue
+            left_ast = relation.left
+            right_ast = relation.right
+            left = to_sympy(left_ast)
+            right = to_sympy(right_ast)
+            try:
+                substituted_left = left.subs(assignments)
+                substituted_right = right.subs(assignments)
+                symbolic_ok = sympy.simplify(substituted_left - substituted_right) == 0
+                checks.append(
+                    VerificationCheck(
+                        name=f"Substitute into equation {index}",
+                        outcome=CheckOutcome.PASS if symbolic_ok else CheckOutcome.FAIL,
+                        detail=(
+                            f"Left side = {sympy.sstr(substituted_left)}; "
+                            f"right side = {sympy.sstr(substituted_right)}."
+                        ),
+                    )
+                )
+            except Exception:
+                checks.append(
+                    VerificationCheck(
+                        name=f"Substitute into equation {index}",
+                        outcome=CheckOutcome.SKIP,
+                        detail="SymPy could not simplify this substitution.",
+                    )
+                )
+
+            if len(numeric_assignments) != len(all_variables):
+                continue
+            try:
+                left_numeric = evaluate(left_ast, numeric_assignments)
+                right_numeric = evaluate(right_ast, numeric_assignments)
+            except (ValueError, ZeroDivisionError, OverflowError):
+                checks.append(
+                    VerificationCheck(
+                        name=f"Evaluate equation {index} numerically",
+                        outcome=CheckOutcome.SKIP,
+                        detail="The numeric evaluator could not evaluate this equation.",
+                    )
+                )
+                continue
+            if not (math.isfinite(left_numeric) and math.isfinite(right_numeric)):
+                checks.append(
+                    VerificationCheck(
+                        name=f"Evaluate equation {index} numerically",
+                        outcome=CheckOutcome.SKIP,
+                        detail="The numeric evaluation did not produce a finite value.",
+                    )
+                )
+                continue
+            scale = max(1.0, abs(left_numeric), abs(right_numeric))
+            numeric_ok = abs(left_numeric - right_numeric) <= _NUMERIC_TOLERANCE * scale
+            checks.append(
+                VerificationCheck(
+                    name=f"Evaluate equation {index} numerically",
+                    outcome=CheckOutcome.PASS if numeric_ok else CheckOutcome.FAIL,
+                    detail=(f"Left side = {left_numeric:.10g}; right side = {right_numeric:.10g}."),
+                )
+            )
+
+        if not any(check.outcome is CheckOutcome.FAIL for check in checks):
+            checks.append(
+                VerificationCheck(
+                    name="Check every equation",
+                    outcome=CheckOutcome.PASS,
+                    detail=f"The assignment satisfies all {len(relations)} equations.",
+                )
+            )
+        return summarize_verification(
+            checks,
+            method="Substitution into every equation in the system",
+            notes=["Each proposed value is substituted back into every original equation."],
         )
 
     def _verify_root(
@@ -276,14 +465,12 @@ class MathematicsVerifier:
                     detail=f"D = {sympy.sstr(discriminant)}. A negative value means no real roots.",
                 )
             )
-        else:
+        elif polynomial is None:
             checks.append(
                 VerificationCheck(
-                    name="Check the discriminant",
+                    name="Check the polynomial",
                     outcome=CheckOutcome.SKIP,
-                    detail=(
-                        "The equation is not quadratic, so the discriminant check does not apply."
-                    ),
+                    detail="The equation could not be reduced to a polynomial for this check.",
                 )
             )
 

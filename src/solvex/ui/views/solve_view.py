@@ -51,8 +51,8 @@ class SolveView(QWidget):
 
         title = _label("Solve a question", "PageTitle")
         subtitle = _label(
-            "Typed mathematics only in this build. Results are verified independently "
-            "whenever a check exists.",
+            "Mathematics, statistics, chemistry, physics, and computer science. "
+            "Results are checked independently whenever a verifier exists.",
             "PageSubtitle",
         )
         layout.addWidget(title)
@@ -105,6 +105,10 @@ class SolveView(QWidget):
         self._subject_selector = QComboBox()
         self._subject_selector.addItem("Auto-detect", None)
         self._subject_selector.addItem("Mathematics", Subject.MATHEMATICS)
+        self._subject_selector.addItem("Statistics", Subject.STATISTICS)
+        self._subject_selector.addItem("Physics", Subject.PHYSICS)
+        self._subject_selector.addItem("Chemistry", Subject.CHEMISTRY)
+        self._subject_selector.addItem("Computer Science", Subject.COMPUTER_SCIENCE)
         subject_box.addWidget(self._subject_selector)
         selectors.addLayout(subject_box, 1)
 
@@ -116,7 +120,10 @@ class SolveView(QWidget):
         self._mode_group = QButtonGroup(self)
         self._learn_button = QPushButton("Learn")
         self._quick_button = QPushButton("Quick")
-        for index, button in enumerate((self._learn_button, self._quick_button)):
+        self._check_button = QPushButton("Check")
+        for index, button in enumerate(
+            (self._learn_button, self._quick_button, self._check_button)
+        ):
             button.setObjectName("ModeButton")
             button.setCheckable(True)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -124,10 +131,25 @@ class SolveView(QWidget):
             mode_row.addWidget(button)
         self._learn_button.setToolTip("Full method, all working, assumptions, and checks.")
         self._quick_button.setToolTip("Answer, essential calculation, and verification.")
+        self._check_button.setToolTip("Compare your final answer with the solved result.")
         mode_row.addStretch(1)
         mode_box.addLayout(mode_row)
         selectors.addLayout(mode_box, 1)
         card_layout.addLayout(selectors)
+
+        self._attempt_container = QWidget()
+        attempt_layout = QVBoxLayout(self._attempt_container)
+        attempt_layout.setContentsMargins(0, 0, 0, 0)
+        attempt_layout.setSpacing(5)
+        attempt_layout.addWidget(_label("YOUR FINAL ANSWER", "FieldLabel"))
+        self._attempt_input = QPlainTextEdit()
+        self._attempt_input.setObjectName("QuestionInput")
+        self._attempt_input.setPlaceholderText("x = 2 or 3")
+        self._attempt_input.setFixedHeight(70)
+        self._attempt_input.setTabChangesFocus(True)
+        attempt_layout.addWidget(self._attempt_input)
+        self._attempt_container.setVisible(False)
+        card_layout.addWidget(self._attempt_container)
 
         self._solve_button = QPushButton("Solve question")
         self._solve_button.setObjectName("PrimaryButton")
@@ -181,19 +203,33 @@ class SolveView(QWidget):
 
         shortcut = QShortcut(QKeySequence("Ctrl+Return"), self)
         shortcut.activated.connect(self._start_solve)
+        self._mode_group.buttonClicked.connect(self._mode_changed)
 
         self.set_default_mode(default_mode)
 
     def _selected_mode(self) -> AssistanceMode:
+        if self._check_button.isChecked():
+            return AssistanceMode.CHECK
         if self._quick_button.isChecked():
             return AssistanceMode.QUICK
         return AssistanceMode.LEARN
+
+    def _mode_changed(self, _button=None) -> None:
+        checking = self._check_button.isChecked()
+        self._attempt_container.setVisible(checking)
+        self._solve_button.setText(self._idle_action_text())
+        if checking:
+            self._attempt_input.setFocus()
+
+    def _idle_action_text(self) -> str:
+        return "Check my answer" if self._check_button.isChecked() else "Solve question"
 
     def set_default_mode(self, mode: AssistanceMode) -> None:
         if mode is AssistanceMode.QUICK:
             self._quick_button.setChecked(True)
         else:
             self._learn_button.setChecked(True)
+        self._mode_changed()
 
     def set_question(self, text: str) -> None:
         self._question_input.setPlainText(text)
@@ -215,6 +251,12 @@ class SolveView(QWidget):
             self._question_input.setFocus()
             return
 
+        mode = self._selected_mode()
+        attempt = self._attempt_input.toPlainText().strip()
+        if mode is AssistanceMode.CHECK and not attempt:
+            self._attempt_input.setFocus()
+            return
+
         subject = self._subject_selector.currentData()
         if not isinstance(subject, Subject):
             subject = None
@@ -222,7 +264,7 @@ class SolveView(QWidget):
         self._panel.show_loading()
         self._set_busy(True)
 
-        worker = SolveWorker(self._service, text, self._selected_mode(), subject)
+        worker = SolveWorker(self._service, text, mode, subject, attempt)
         worker.signals.finished.connect(self._on_finished)
         worker.signals.failed.connect(self._on_failed)
         worker.signals.cancelled.connect(self._on_cancelled)
@@ -339,8 +381,9 @@ class SolveView(QWidget):
 
     def _set_busy(self, busy: bool) -> None:
         self._solve_button.setEnabled(not busy)
-        self._solve_button.setText("Solving…" if busy else "Solve question")
+        self._solve_button.setText("Working…" if busy else self._idle_action_text())
         self._import_button.setEnabled(not busy and self._document_worker is None)
+        self._attempt_input.setEnabled(not busy)
         self._progress_row.setVisible(busy)
         self._progress_label.setText("Parsing, solving, and verifying…")
         self._cancel_button.setEnabled(busy)

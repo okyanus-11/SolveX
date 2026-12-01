@@ -18,6 +18,7 @@ from solvex.ui.navigation import Sidebar
 from solvex.ui.themes.style import build_stylesheet
 from solvex.ui.views.history_view import HistoryView
 from solvex.ui.views.home_view import HomeView
+from solvex.ui.views.practice_view import PracticeView
 from solvex.ui.views.settings_view import SettingsView
 from solvex.ui.views.solve_view import SolveView
 
@@ -63,6 +64,7 @@ class MainWindow(QMainWindow):
 
         self._home = HomeView()
         self._solve = SolveView(services.question_service, default_mode)
+        self._practice = PracticeView(services.question_service, services.history)
         self._library: HistoryView | QWidget
         self._history: HistoryView | QWidget
         if services.history is not None:
@@ -79,6 +81,7 @@ class MainWindow(QMainWindow):
         )
         self._stack.addWidget(self._home)
         self._stack.addWidget(self._solve)
+        self._stack.addWidget(self._practice)
         self._stack.addWidget(self._library)
         self._stack.addWidget(self._history)
         self._stack.addWidget(self._settings_view)
@@ -138,4 +141,5 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:
         self._solve.cancel_active_request()
+        self._practice.cancel_active_request()
         super().closeEvent(event)

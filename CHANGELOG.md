@@ -3,6 +3,40 @@
 All notable changes to SOLVEX are documented in this file. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-01
+
+### Added
+
+- Linear systems of up to four equations and four unknowns, with substitution-based
+  verification for unique solutions.
+- Real-root solving for degree-three and degree-four polynomial equations, including
+  explicit warnings when complex roots are omitted.
+- Check mode with a constrained final-answer comparator for roots, systems, expressions,
+  and no-solution conclusions.
+- Exam Prep practice view with generated arithmetic, linear, quadratic, and
+  differentiation questions checked by the real solver.
+- Statistics engine for descriptive statistics, combinations, permutations, and simple
+  binomial/fair-die probability, with an independent verifier.
+- Chemistry engine for formula parsing, molar mass, integer equation balancing, and
+  gram/mole conversions, with atom-conservation verification.
+- Physics engine for constrained kinematics and mechanics quantities with SI conversion
+  and inverse-relation verification.
+- Computer-science engine for base conversion and a bounded algorithm-complexity table.
+- Subject detection for statistics, chemistry, physics, and computer science.
+- Subject selector entries and practice/history integration for the new engines.
+
+### Changed
+
+- The README, architecture notes, and supported-answer hint now describe the expanded
+  engine set and its limits.
+
+### Not yet implemented
+
+- Integration, limits, matrices, and complex-number arithmetic.
+- Biology, history, geography, and literature.
+- Optional AI explanation.
+- Windows packaging and installer.
+
 ## [0.2.0] - 2026-12-01
 
 ### Added

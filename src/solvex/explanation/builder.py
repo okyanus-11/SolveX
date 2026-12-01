@@ -5,6 +5,8 @@ from __future__ import annotations
 from solvex.core.exceptions import UnsupportedModeError
 from solvex.core.models import (
     AssistanceMode,
+    CheckReport,
+    CheckVerdict,
     Explanation,
     ExplanationSection,
     ParsedQuestion,
@@ -14,9 +16,10 @@ from solvex.core.models import (
 )
 
 _SUPPORTED_HINT = (
-    "This build supports typed arithmetic, algebraic simplification, single-variable "
-    "linear and quadratic equations with real roots, and derivatives. OCR, PDFs, other "
-    "subjects, and Check/Exam Prep modes are not implemented yet."
+    "This build supports mathematics, descriptive statistics and simple probability, "
+    "chemistry formulas and balancing, constrained physics quantities, number-base and "
+    "algorithm-complexity questions, plus locally reviewed image/PDF input. The other "
+    "humanities subjects and optional AI interpretation are not implemented yet."
 )
 
 
@@ -35,6 +38,49 @@ class ExplanationBuilder:
         if mode is AssistanceMode.QUICK:
             return self._quick(question, solution)
         return self._learn(question, solution)
+
+    def build_check(
+        self,
+        question: ParsedQuestion,
+        solution: SolutionResult,
+        report: CheckReport,
+    ) -> Explanation:
+        """Build Check mode from the solved answer and the comparison record."""
+
+        if solution.status in (SolutionStatus.FAILED, SolutionStatus.UNSUPPORTED):
+            failure = self._failure(question, solution, AssistanceMode.CHECK)
+            failure.sections.insert(
+                0,
+                ExplanationSection(title="Your answer", body=report.attempt or "(empty)"),
+            )
+            failure.headline = "Could not check this answer"
+            failure.summary = report.feedback
+            return failure
+
+        headline = {
+            CheckVerdict.CORRECT: "Correct final answer",
+            CheckVerdict.INCORRECT: "Not quite",
+            CheckVerdict.UNCLEAR: "Could not read that answer",
+        }[report.verdict]
+        sections = [
+            ExplanationSection(title="Your answer", body=report.attempt),
+            ExplanationSection(
+                title="Comparison",
+                body="\n".join(f"• {detail}" for detail in report.details)
+                or "No additional comparison details.",
+            ),
+            ExplanationSection(title="Solved answer", body=report.expected),
+            ExplanationSection(
+                title="Correct working",
+                steps=solution.explanation_steps,
+            ),
+        ]
+        return Explanation(
+            mode=AssistanceMode.CHECK,
+            headline=headline,
+            summary=report.feedback,
+            sections=sections,
+        )
 
     def _headline(self, solution: SolutionResult) -> str:
         if solution.status is SolutionStatus.PARTIAL:

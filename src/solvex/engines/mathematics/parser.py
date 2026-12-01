@@ -6,6 +6,7 @@ The parser never evaluates Python code and never calls SymPy's eval-based ``pars
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from fractions import Fraction
 from typing import Final
@@ -395,3 +396,25 @@ def parse_relation(text: str) -> Relation:
     left = _parse_tokens(left_tokens, normalized)
     right = _parse_tokens(right_tokens, normalized) if right_tokens is not None else None
     return Relation(left=left, right=right, source=normalized)
+
+
+def parse_system(text: str) -> tuple[Relation, ...]:
+    """Parse two or more equations separated by semicolons or newlines."""
+
+    if len(text) > MAX_INPUT_LENGTH:
+        raise QuestionParseError(
+            f"This system is too long. The limit is {MAX_INPUT_LENGTH} characters."
+        )
+    parts = [part.strip() for part in re.split(r"[;\n]+", text) if part.strip()]
+    if len(parts) < 2:
+        raise QuestionParseError(
+            "A system needs at least two equations. Separate them with semicolons or new lines."
+        )
+
+    relations: list[Relation] = []
+    for index, part in enumerate(parts, start=1):
+        relation = parse_relation(part)
+        if relation.right is None:
+            raise QuestionParseError(f"Equation {index} is missing an equals sign.")
+        relations.append(relation)
+    return tuple(relations)

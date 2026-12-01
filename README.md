@@ -6,32 +6,38 @@ SOLVEX is an offline-first educational desktop application. It combines determin
 solving engines, independent verification, and clear explanations instead of wrapping a
 language model around a text box.
 
-This repository contains the working **0.2.0** development release. It solves typed
-mathematics questions, verifies the answer independently, stores history locally, and can
-read printed image or PDF worksheets through a bundled OCR review step. The core works
-without an internet connection or a language model.
+This repository contains the working **0.3.0** development release. It solves typed
+mathematics, statistics, chemistry, physics, and computer-science questions, verifies
+answers independently where a verifier exists, stores history locally, and can read
+printed image or PDF worksheets through a bundled OCR review step. The core works without
+an internet connection or a language model.
 
 > SOLVEX is not an AI model. It is an application built around specialized engines.
 
-## What works in 0.2.0
+## What works in 0.3.0
 
 | Area | Status |
 |---|---|
 | PySide6 desktop application | Working |
 | Typed arithmetic and exact fractions | Working |
 | Algebraic simplification | Working |
-| Linear equations | Working |
-| Quadratic equations (real solutions) | Working |
+| Linear and quadratic equations | Working |
+| Cubic and quartic polynomials (real roots) | Working |
+| Linear systems (up to four unknowns) | Working |
 | Symbolic differentiation | Working |
+| Descriptive statistics and simple probability | Working |
+| Molar mass, equation balancing, gram/mole conversion | Working |
+| Constrained kinematics and mechanics quantities | Working |
+| Number-base conversion and algorithm complexity | Working |
 | Independent verification and status display | Working |
-| Learn and Quick explanation modes | Working |
+| Learn, Quick, Check, and Exam Prep modes | Working |
 | Local SQLite history with deletion and clear-all | Working |
 | Saved-solution Library | Working |
 | PNG, JPEG, WebP, BMP, and TIFF input | Working, with a mandatory text-review step |
 | PDF input (native text and scanned pages) | Working, up to 20 pages |
 | Offline English/Turkish printed-text OCR | Working through RapidOCR and ONNX Runtime |
 | Local preferences and diagnostics | Working |
-| Additional subject engines, AI, Check, Exam Prep | Not implemented yet |
+| Biology, history, geography, literature, AI, packaging | Not implemented yet |
 
 Supported typed examples:
 
@@ -40,8 +46,19 @@ Supported typed examples:
 2(x + 3) - 4
 3x - 7 = 11
 x^2 - 5x + 6 = 0
+x^3 - 6x^2 + 11x - 6 = 0
+2x + y = 5; x - y = 1
 derivative of x^3 - 3x
+mean of 2, 4, 6
+balance H2 + O2 -> H2O
+molar mass of Ca(OH)2
+find speed given distance = 100 m, time = 5 s
+convert 255 to binary
+time complexity of binary search
 ```
+
+The physics engine uses a constrained `find <quantity> given <name> = <value> <unit>`
+syntax. Free-form word-problem interpretation is deliberately not advertised yet.
 
 ## How it works
 
@@ -71,15 +88,19 @@ PySide6 solution display  ->  local SQLite history
   It prefers embedded PDF text and renders only pages that need recognition. Every
   extraction is shown in an editable review dialog before it reaches the solver.
 - The **question parser** normalizes instructional text and identifies the problem type.
-- The **orchestrator** selects a registered engine and owns the processing lifecycle.
-- The **mathematics engine** uses a restricted mathematical grammar and SymPy. User text
-  is tokenized and parsed into an internal syntax tree; it is never passed to Python
-  `eval`, `exec`, or SymPy's `parse_expr`.
+- The **orchestrator** selects a registered engine by subject and problem type and owns
+  the processing lifecycle.
+- Subject engines use restricted parsers. The **mathematics engine** tokenizes user text
+  into an internal syntax tree; it is never passed to Python `eval`, `exec`, or SymPy's
+  `parse_expr`. Chemistry formulas, statistics data sets, physics givens, and CS base
+  conversions are parsed with dedicated bounded grammars.
 - The **verification service** checks results without repeating the solving code path:
   equation solutions are substituted back, derivatives are compared with finite
   differences, and simplified expressions are evaluated numerically at sample points.
-- The **explanation builder** turns the actual solution and verification records into
+- The **  explanation builder** turns the actual solution and verification records into
   Learn or Quick output. It does not invent calculations.
+- **Check mode** compares only the final answer with the solved result; **Exam Prep**
+  generates practice questions in the solver's supported syntax and checks each answer.
 - The **history repository** stores completed outcomes in SQLite. Questions, answers, and
   library selections stay on the computer. Individual entries can be deleted and the full
   history can be cleared.
@@ -189,29 +210,31 @@ offscreen Qt platform by developers; it is not part of the automated suite yet.
 
 The next milestones, in order:
 
-1. Expand the mathematics engine (systems, polynomials, calculus, matrices).
-2. Add physics, chemistry, statistics, and computer-science engines.
-3. Complete Learn, Quick, Check, and Exam Prep modes.
-4. Add optional local or remote AI for interpretation and explanation only.
-5. Package and test a Windows release candidate.
+1. Expand mathematics with integration, limits, and matrix tools.
+2. Add biology, history, geography, and literature through reviewed local references or
+   optional AI interpretation.
+3. Add optional local or remote AI for explanation only, with explicit consent.
+4. Package and test a Windows release candidate.
 
 Features are advertised only after they have an implementation and tests.
 
 ## Known limitations
 
-- Only typed mathematics questions are accepted by the solver; document input only
-  supplies text to that same parser.
-- Quadratic equations are solved over the reals; complex roots are not reported yet.
-- Equations above degree two are not solved yet.
-- Only single-variable equations are supported.
+- Typed input only; document input supplies text to the same parsers.
+- Polynomial equations are solved over the reals and only up to degree four; complex
+  roots are not reported.
+- Linear systems are limited to four equations and four unknowns. Nonlinear systems and
+  parameterized solution families are not displayed.
+- Integration, limits, and matrix operations are not implemented yet.
 - Function support is limited to `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sqrt`,
   `exp`, `log`, `ln`, and `abs`.
+- Physics uses a constrained given/target syntax, not free-form word-problem parsing.
 - Turkish and English interface strings are not localized yet.
 - OCR is printed-text recognition, not handwriting recognition. The review step is
   mandatory.
 - Verification is independent of the solving path but still has limits; the interface
   reports when a check cannot run.
-- There is no AI backend in this build.
+- There is no AI backend and no Windows package in this build.
 
 ## License
 

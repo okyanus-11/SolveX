@@ -29,6 +29,7 @@ class SolveWorker(QRunnable):
         text: str,
         mode: AssistanceMode,
         subject_hint: Subject | None,
+        attempt: str = "",
     ) -> None:
         super().__init__()
         self.signals = SolveWorkerSignals()
@@ -36,6 +37,7 @@ class SolveWorker(QRunnable):
         self._text = text
         self._mode = mode
         self._subject_hint = subject_hint
+        self._attempt = attempt
         self._cancel_event = threading.Event()
 
     def cancel(self) -> None:
@@ -43,12 +45,20 @@ class SolveWorker(QRunnable):
 
     def run(self) -> None:
         try:
-            outcome = self._service.solve(
-                self._text,
-                mode=self._mode,
-                subject_hint=self._subject_hint,
-                cancel_event=self._cancel_event,
-            )
+            if self._mode is AssistanceMode.CHECK:
+                outcome = self._service.check(
+                    self._text,
+                    self._attempt,
+                    subject_hint=self._subject_hint,
+                    cancel_event=self._cancel_event,
+                )
+            else:
+                outcome = self._service.solve(
+                    self._text,
+                    mode=self._mode,
+                    subject_hint=self._subject_hint,
+                    cancel_event=self._cancel_event,
+                )
         except SolveCancelled:
             self.signals.cancelled.emit()
         except Exception:

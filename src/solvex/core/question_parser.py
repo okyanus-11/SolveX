@@ -12,6 +12,13 @@ MAX_QUESTION_LENGTH = 2000
 _TURKISH_CHARACTERS = set("çğıöşüÇĞİÖŞÜ")
 
 _PREFIX_PATTERNS = (
+    re.compile(r"^(?:please\s+)?balance\s+", re.IGNORECASE),
+    re.compile(r"^(?:please\s+)?convert\s+", re.IGNORECASE),
+    re.compile(
+        r"^(?:please\s+)?solve\s+(?:the\s+)?(?:following\s+)?system"
+        r"(?:\s+of\s+(?:linear\s+)?equations)?\s*[:\-]?\s*",
+        re.IGNORECASE,
+    ),
     re.compile(
         r"^(?:please\s+)?solve\b(?:\s+for\s+([a-zA-Z]))?\s*[:\-]?\s*",
         re.IGNORECASE,
@@ -33,7 +40,52 @@ _DERIVATIVE_PREFIX = re.compile(
 _DDX_PREFIX = re.compile(r"^d\s*/\s*d([a-zA-Z])\s+(.+)$", re.IGNORECASE | re.DOTALL)
 _RESPECT_TO_SUFFIX = re.compile(r"\s+with\s+respect\s+to\s+([a-zA-Z])\s*[?.!]*$", re.IGNORECASE)
 
-_ALLOWED_MATH_CHARACTERS = re.compile(r"^[0-9A-Za-z\s+\-*/^().=π²³⁴⁵⁶⁷⁸⁹⁰¹]+$")
+_ALLOWED_MATH_CHARACTERS = re.compile(r"^[0-9A-Za-z\s+\-*/^().=;π²³⁴⁵⁶⁷⁸⁹⁰¹]+$")
+
+_SUBJECT_PATTERNS = (
+    (
+        Subject.STATISTICS,
+        re.compile(
+            r"\b(mean|average|median|mode|variance|standard\s+deviation|"
+            r"range\s+(?:of|for)|probability|combinations?|permutations?)\b",
+            re.IGNORECASE,
+        ),
+        "Statistics",
+    ),
+    (
+        Subject.CHEMISTRY,
+        re.compile(
+            r"\b(molar\s+mass|balance|mol(?:e|es)?|stoichiometry|chemical|reaction)\b|"
+            r"\b[A-Z][a-z]?\d*(?:\([A-Za-z0-9()]+\))?[A-Za-z0-9()]*\s*"
+            r"(?:\+\s*[A-Z][A-Za-z0-9()]*\s*)*->",
+            re.IGNORECASE,
+        ),
+        "Chemistry",
+    ),
+    (
+        Subject.PHYSICS,
+        re.compile(
+            r"\b(speed|velocity|acceleration|force|mass|weight|work|power|energy|"
+            r"density|voltage|current|resistance|momentum|pressure)\b",
+            re.IGNORECASE,
+        ),
+        "Physics",
+    ),
+    (
+        Subject.COMPUTER_SCIENCE,
+        re.compile(
+            r"\b(binary|hexadecimal|hex|octal|decimal|base\s*\d+|big\s*o|"
+            r"time\s+complexity|algorithm|sorting|searching)\b",
+            re.IGNORECASE,
+        ),
+        "Computer science",
+    ),
+)
+
+_PHYSICS_CONTEXT = re.compile(
+    r"\b(given|m/s|m/s\^2|kg|newton|joule|watt|volt|ampere|ohm|Ω|pascal)\b",
+    re.IGNORECASE,
+)
 
 
 class QuestionParser:
@@ -48,13 +100,25 @@ class QuestionParser:
                 f"This question is too long. The limit is {MAX_QUESTION_LENGTH} characters."
             )
 
-        cleaned = " ".join(raw_text.split())
+        separate_parts = [part.strip() for part in re.split(r"[\r\n;]+", raw_text) if part.strip()]
+        if sum("=" in part for part in separate_parts) >= 2:
+            cleaned = "; ".join(" ".join(part.split()) for part in separate_parts)
+        else:
+            cleaned = " ".join(raw_text.split())
         language = "tr" if any(character in _TURKISH_CHARACTERS for character in cleaned) else "en"
 
         math_text, problem_type, topic, unknown_hint = self._interpret(cleaned)
 
         subject = subject_hint
         confidence = 0.99 if subject_hint is not None else 0.0
+        if subject is None:
+            detected = self._detect_subject(raw_text, math_text)
+            if detected is not None:
+                subject, detected_topic = detected
+                topic = detected_topic
+                confidence = 0.86
+                if problem_type in (ProblemType.EQUATION, ProblemType.SYSTEM):
+                    problem_type = ProblemType.EXPRESSION
         if subject is None and self._looks_mathematical(math_text):
             subject = Subject.MATHEMATICS
             confidence = 0.92
@@ -62,7 +126,12 @@ class QuestionParser:
             confidence = 0.25
 
         warnings: list[str] = []
-        equations = [math_text] if problem_type is ProblemType.EQUATION else []
+        if problem_type is ProblemType.SYSTEM:
+            equations = [part.strip() for part in math_text.split(";") if part.strip()]
+        elif problem_type is ProblemType.EQUATION:
+            equations = [math_text]
+        else:
+            equations = []
         unknowns = [unknown_hint] if unknown_hint else []
 
         return ParsedQuestion(
@@ -117,6 +186,14 @@ class QuestionParser:
         working = self._strip_trailing_punctuation(working)
 
         if "=" in working:
+            equations = [part.strip() for part in working.split(";") if part.strip()]
+            if len(equations) >= 2 and all("=" in part for part in equations):
+                return (
+                    "; ".join(equations),
+                    ProblemType.SYSTEM,
+                    "Systems of equations",
+                    solve_variable,
+                )
             return working, ProblemType.EQUATION, "Equations", solve_variable
 
         topic = "Arithmetic"
@@ -131,12 +208,24 @@ class QuestionParser:
             value = value[:-1].rstrip()
         return value
 
+    def _detect_subject(self, raw_text: str, normalized_text: str) -> tuple[Subject, str] | None:
+        candidate = f"{raw_text}\n{normalized_text}"
+        for subject, pattern, topic in _SUBJECT_PATTERNS:
+            if not pattern.search(candidate):
+                continue
+            if subject is Subject.PHYSICS and not _PHYSICS_CONTEXT.search(candidate):
+                continue
+            return subject, topic
+        return None
+
     def _looks_mathematical(self, text: str) -> bool:
         candidate = text.strip()
         if not candidate:
             return False
         if not _ALLOWED_MATH_CHARACTERS.match(candidate):
             return False
+        if ";" in candidate:
+            return all("=" in part and part.strip() for part in candidate.split(";"))
         has_digit = any(character.isdigit() for character in candidate)
         has_operator = any(operator in candidate for operator in "+-*/^=")
         if has_operator:
