@@ -11,4 +11,5 @@ EXAMPLE_QUESTIONS: tuple[str, ...] = (
     "convert 255 to binary",
     "integral of x^2 dx",
     "limit of (sin(x))/x as x -> 0",
+    "What is photosynthesis?",
 )

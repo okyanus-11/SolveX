@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 from collections.abc import Sequence
+from pathlib import Path
 
 from PySide6.QtCore import QTimer
 
@@ -15,6 +17,30 @@ from solvex.logging_setup import configure_logging
 from solvex.ui.main_window import MainWindow
 
 
+def _ocr_self_test() -> int:
+    """Exercise the bundled OCR path without opening a window."""
+
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+
+        from solvex.documents.service import DocumentService
+
+        with tempfile.TemporaryDirectory(prefix="solvex-ocr-") as directory:
+            path = Path(directory) / "ocr-smoke.png"
+            image = Image.new("RGB", (1000, 240), "white")
+            draw = ImageDraw.Draw(image)
+            try:
+                font = ImageFont.truetype("arial.ttf", 84)
+            except OSError:
+                font = ImageFont.load_default()
+            draw.text((35, 55), "SOLVEX 42", fill="black", font=font)
+            image.save(path)
+            document = DocumentService().extract(path)
+            return 0 if any(character.isalnum() for character in document.text) else 1
+    except Exception:
+        return 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
 
@@ -23,6 +49,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     configure_logging()
+    if "--ocr-self-test" in arguments:
+        return _ocr_self_test()
+
     app = create_application()
     database_path = app_data_dir() / "solvex.sqlite3"
     window = MainWindow(build_services(database_path=database_path))

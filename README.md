@@ -6,7 +6,7 @@ SOLVEX is an offline-first educational desktop application. It combines determin
 solving engines, independent verification, and clear explanations instead of wrapping a
 language model around a text box.
 
-This repository contains the working **0.3.0** development release. It solves typed
+This repository contains the **1.0.0** release. It solves typed
 mathematics, statistics, chemistry, physics, and computer-science questions, verifies
 answers independently where a verifier exists, stores history locally, and can read
 printed image or PDF worksheets through a bundled OCR review step. The core works without
@@ -14,7 +14,7 @@ an internet connection or a language model.
 
 > SOLVEX is not an AI model. It is an application built around specialized engines.
 
-## What works in 0.3.0
+## What works in 1.0.0
 
 | Area | Status |
 |---|---|
@@ -38,7 +38,8 @@ an internet connection or a language model.
 | Offline English/Turkish printed-text OCR | Working through RapidOCR and ONNX Runtime |
 | Local preferences and diagnostics | Working |
 | Optional OpenAI-compatible AI explanation | Working, disabled by default |
-| Biology, history, geography, literature, packaging | Not implemented yet |
+| Curated biology, history, geography, literature references | Working for a finite topic list, not verified |
+| Windows portable package | Working, unsigned |
 
 Supported typed examples:
 
@@ -58,6 +59,9 @@ molar mass of Ca(OH)2
 find speed given distance = 100 m, time = 5 s
 convert 255 to binary
 time complexity of binary search
+What is photosynthesis?
+Who wrote Hamlet?
+What is the capital of France?
 ```
 
 The physics engine uses a constrained `find <quantity> given <name> = <value> <unit>`
@@ -100,7 +104,7 @@ PySide6 solution display  ->  local SQLite history
 - The **verification service** checks results without repeating the solving code path:
   equation solutions are substituted back, derivatives are compared with finite
   differences, and simplified expressions are evaluated numerically at sample points.
-- The **  explanation builder** turns the actual solution and verification records into
+- The **explanation builder** turns the actual solution and verification records into
   Learn or Quick output. It does not invent calculations.
 - **Check mode** compares only the final answer with the solved result; **Exam Prep**
   generates practice questions in the solver's supported syntax and checks each answer.
@@ -123,8 +127,24 @@ verification status and every check that was run.
 
 ## Install and run
 
+### Windows portable release
+
+Download `SOLVEX-1.0.0-windows-x64.zip` and its `.sha256` file from the GitHub Releases
+page, verify the checksum, extract the folder, and run `SOLVEX\SOLVEX.exe`. The package is
+self-contained: Python, Qt, SymPy, PyMuPDF, RapidOCR, and the OCR models are included. It
+is not code-signed, so Windows SmartScreen may show a warning for a newly downloaded
+unsigned executable.
+
+```powershell
+Get-FileHash .\SOLVEX-1.0.0-windows-x64.zip -Algorithm SHA256
+Expand-Archive .\SOLVEX-1.0.0-windows-x64.zip -DestinationPath .
+.\SOLVEX\SOLVEX.exe
+```
+
+### From source
+
 Requirements: Windows 11, Python 3.14.x, and a local virtual environment. OCR support is
-an optional dependency group in source installs; packaged builds will include it.
+an optional dependency group in source installs; the Windows package includes it.
 
 ```powershell
 py -3.14 -m venv .venv
@@ -146,7 +166,8 @@ python -m ruff format --check .
 
 The application stores preferences through Qt's local settings store, history in
 `%LOCALAPPDATA%\SOLVEX\solvex.sqlite3`, and logs under `%LOCALAPPDATA%\SOLVEX\logs`.
-No question content is sent anywhere.
+No question content is sent anywhere unless the opt-in AI explanation is configured and
+its button is pressed.
 
 ## Document input limits
 
@@ -224,17 +245,15 @@ are skipped when the optional OCR group is not installed. Run:
 python -m pytest
 ```
 
-Tests are deterministic and do not require a display. UI startup can be checked with an
-offscreen Qt platform by developers; it is not part of the automated suite yet.
+Tests are deterministic and do not require a display. The release build additionally runs
+offscreen GUI and OCR self-tests against the packaged executable.
 
 ## Roadmap
 
 The next milestones, in order:
 
 1. Expand mathematics with matrix tools and complex-number arithmetic.
-2. Add biology, history, geography, and literature through reviewed local references or
-   optional AI interpretation.
-3. Package and test a Windows release candidate.
+2. Expand the reviewed humanities reference packs and add more source exercises.
 
 Features are advertised only after they have an implementation and tests.
 
@@ -250,6 +269,9 @@ Features are advertised only after they have an implementation and tests.
 - Function support is limited to `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sqrt`,
   `exp`, `log`, `ln`, and `abs`.
 - Physics uses a constrained given/target syntax, not free-form word-problem parsing.
+- Biology, history, geography, and literature use a small curated reference pack. They
+  answer only listed introductory topics, and those answers are not computed or
+  independently verified; the cited source is shown.
 - Turkish and English interface strings are not localized yet.
 - OCR is printed-text recognition, not handwriting recognition. The review step is
   mandatory.
@@ -258,10 +280,13 @@ Features are advertised only after they have an implementation and tests.
 - AI explanation is optional and disabled by default. It is not used for solving or
   verification, and its text is labelled as not verified. A model server or API endpoint
   is required.
-- There is no Windows package in this build yet.
+- The Windows package is a portable one-directory ZIP; it is not code-signed and has no
+automatic updater.
 
 ## License
 
-A distribution license has not been selected yet. Until the dependency and distribution
+SOLVEX is distributed under the GNU Affero General Public License, version 3. See
+[LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). PyMuPDF is
+AGPL-licensed, so the distributed application as a whole uses AGPL-3.0. If the dependency and distribution
 review is complete, treat the source as all rights reserved and do not redistribute
 builds.

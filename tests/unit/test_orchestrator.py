@@ -28,7 +28,7 @@ def test_full_learn_workflow() -> None:
 
 def test_unsupported_natural_language_is_explained() -> None:
     services = build_services()
-    outcome = services.question_service.solve("What is photosynthesis?")
+    outcome = services.question_service.solve("What is the meaning of life?")
     assert outcome.solution.status is SolutionStatus.UNSUPPORTED
     assert outcome.solution.verification.status is VerificationStatus.UNSUPPORTED
     assert outcome.explanation.headline == "Not supported yet"

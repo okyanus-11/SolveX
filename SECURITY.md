@@ -9,7 +9,7 @@ repository's private security advisory channel. Do not open a public issue conta
 working exploit or sensitive user data. A dedicated security contact will be added before
 the first public release.
 
-## Current security posture (0.2.0)
+## Current security posture (1.0.0)
 
 - The mathematics parser is a restricted tokenizer and recursive-descent parser. It
   produces an internal syntax tree and does not use Python `eval`, `exec`, or SymPy's

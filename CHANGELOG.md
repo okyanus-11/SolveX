@@ -3,6 +3,20 @@
 All notable changes to SOLVEX are documented in this file. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-01
+
+### Added
+
+- Reproducible PyInstaller one-directory Windows build with a bundled OCR runtime.
+- Portable `SOLVEX-1.0.0-windows-x64.zip` with a SHA-256 checksum and automatic GitHub
+  Release publication on a `v*` tag.
+- Application icon, AGPL-3.0 license, and third-party notices.
+- Packaged offscreen smoke test and release workflow.
+
+### Changed
+
+- Version metadata is now 1.0.0 and the documentation describes the released scope.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added
@@ -29,6 +43,8 @@ All notable changes to SOLVEX are documented in this file. The project follows
 - Subject detection for statistics, chemistry, physics, and computer science.
 - Optional OpenAI-compatible AI explanation, disabled by default, with explicit
   environment configuration and no stored API key. AI text is labelled as not verified.
+- Source-attributed introductory reference packs for biology, history, geography, and
+  literature, explicitly marked as curated and not independently verified.
 - Subject selector entries and practice/history integration for the new engines.
 
 ### Changed
@@ -39,8 +55,8 @@ All notable changes to SOLVEX are documented in this file. The project follows
 ### Not yet implemented
 
 - Matrices, complex-number arithmetic, and limits at infinity.
-- Biology, history, geography, and literature.
-- Windows packaging and installer.
+- A signed installer and automatic updater.
+- Free-form humanities analysis or AI-generated humanities answers.
 
 ## [0.2.0] - 2026-12-01
 

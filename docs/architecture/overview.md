@@ -1,6 +1,6 @@
 # SOLVEX architecture overview
 
-Status: implementation 0.3.0
+Status: implementation 1.0.0
 
 SOLVEX is a modular monolith. The desktop process contains clearly separated layers, and
 each solving engine is independently testable. No remote services are involved in the
@@ -84,7 +84,9 @@ two-sided limits at finite points. Statistics covers
 descriptive statistics and simple probability. Chemistry covers formula parsing, molar
 mass, balancing, and gram/mole conversion. Physics uses a constrained given/target
 syntax with SI conversion. Computer science covers base conversion and a bounded
-complexity reference. Each engine declares its limitations in `EngineCapabilities`.
+complexity reference. A curated reference engine supplies source-attributed introductory
+biology, history, geography, and literature summaries and is explicitly marked as not
+verified. Each engine declares its limitations in `EngineCapabilities`.
 
 Check mode compares only the final answer; Exam Prep generates questions in the
 supported syntax and routes them through the same solver and verifier.

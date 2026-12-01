@@ -18,8 +18,8 @@ from solvex.core.models import (
 _SUPPORTED_HINT = (
     "This build supports mathematics, descriptive statistics and simple probability, "
     "chemistry formulas and balancing, constrained physics quantities, number-base and "
-    "algorithm-complexity questions, plus locally reviewed image/PDF input. The other "
-    "humanities subjects and optional AI interpretation are not implemented yet."
+    "algorithm-complexity questions, plus source-attributed introductory biology, history, "
+    "geography, and literature references. Humanities answers are curated, not computed."
 )
 
 

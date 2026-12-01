@@ -57,7 +57,7 @@ class SolveView(QWidget):
 
         title = _label("Solve a question", "PageTitle")
         subtitle = _label(
-            "Mathematics, statistics, chemistry, physics, and computer science. "
+            "Mathematics, sciences, and source-attributed humanities references. "
             "Results are checked independently whenever a verifier exists.",
             "PageSubtitle",
         )
@@ -115,6 +115,10 @@ class SolveView(QWidget):
         self._subject_selector.addItem("Physics", Subject.PHYSICS)
         self._subject_selector.addItem("Chemistry", Subject.CHEMISTRY)
         self._subject_selector.addItem("Computer Science", Subject.COMPUTER_SCIENCE)
+        self._subject_selector.addItem("Biology", Subject.BIOLOGY)
+        self._subject_selector.addItem("History", Subject.HISTORY)
+        self._subject_selector.addItem("Geography", Subject.GEOGRAPHY)
+        self._subject_selector.addItem("Literature", Subject.LITERATURE)
         subject_box.addWidget(self._subject_selector)
         selectors.addLayout(subject_box, 1)
 

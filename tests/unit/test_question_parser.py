@@ -38,7 +38,7 @@ def test_ddx_notation() -> None:
 
 
 def test_natural_language_is_not_forced_into_mathematics() -> None:
-    question = QuestionParser().parse("What is photosynthesis?")
+    question = QuestionParser().parse("What is the meaning of life?")
     assert question.subject is None
     assert question.problem_type is ProblemType.EXPRESSION
 

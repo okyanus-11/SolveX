@@ -96,6 +96,43 @@ _SUBJECT_PATTERNS = (
         ),
         "Computer science",
     ),
+    (
+        Subject.BIOLOGY,
+        re.compile(
+            r"\b(photosynthesis|cellular respiration|mitosis|meiosis|dna|enzyme|"
+            r"homeostasis|natural selection|circulatory|biology|chlorophyll|glycolysis)\b",
+            re.IGNORECASE,
+        ),
+        "Biology",
+    ),
+    (
+        Subject.HISTORY,
+        re.compile(
+            r"\b(world war|french revolution|industrial revolution|cold war|"
+            r"treaty of versailles|renaissance|history|ottoman|bastille)\b",
+            re.IGNORECASE,
+        ),
+        "History",
+    ),
+    (
+        Subject.GEOGRAPHY,
+        re.compile(
+            r"\b(water cycle|plate tectonics|climate zones?|erosion|capital of|"
+            r"geography|river|mountain|volcano)\b",
+            re.IGNORECASE,
+        ),
+        "Geography",
+    ),
+    (
+        Subject.LITERATURE,
+        re.compile(
+            r"\b(hamlet|macbeth|romeo and juliet|pride and prejudice|1984|"
+            r"to kill a mockingbird|metaphor|simile|literature|shakespeare|orwell|"
+            r"austen|theme)\b",
+            re.IGNORECASE,
+        ),
+        "Literature",
+    ),
 )
 
 _PHYSICS_CONTEXT = re.compile(
