@@ -132,7 +132,7 @@ class DocumentService:
                     raise DocumentInputError("That image has no readable dimensions.")
                 if width * height > MAX_IMAGE_PIXELS:
                     raise DocumentInputError("That image is too large to process safely.")
-                image = ImageOps.exif_transpose(image).convert("RGB")
+                image = ImageOps.exif_transpose(image).convert("RGB")  # type: ignore
                 if max(image.size) > 3000:
                     image.thumbnail((3000, 3000), Image.Resampling.LANCZOS)
                 with tempfile.TemporaryDirectory(prefix="solvex-image-") as temporary:

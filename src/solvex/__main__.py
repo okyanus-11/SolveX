@@ -32,7 +32,7 @@ def _ocr_self_test() -> int:
             try:
                 font = ImageFont.truetype("arial.ttf", 84)
             except OSError:
-                font = ImageFont.load_default()
+                font = ImageFont.load_default()  # type: ignore
             draw.text((35, 55), "SOLVEX 42", fill="black", font=font)
             image.save(path)
             document = DocumentService().extract(path)

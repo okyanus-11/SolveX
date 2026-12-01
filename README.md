@@ -287,6 +287,7 @@ automatic updater.
 
 SOLVEX is distributed under the GNU Affero General Public License, version 3. See
 [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). PyMuPDF is
-AGPL-licensed, so the distributed application as a whole uses AGPL-3.0. If the dependency and distribution
-review is complete, treat the source as all rights reserved and do not redistribute
-builds.
+AGPL-licensed, so the distributed application as a whole uses AGPL-3.0.
+
+The distributed package includes AGPL-compatible dependencies and third-party notices.
+See THIRD_PARTY_NOTICES.md for the dependency license summary.

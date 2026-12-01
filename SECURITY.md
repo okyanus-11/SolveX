@@ -4,10 +4,10 @@ SOLVEX processes untrusted user input and is designed to run fully offline.
 
 ## Reporting
 
-Once the repository has a published remote, report vulnerabilities through the
-repository's private security advisory channel. Do not open a public issue containing a
-working exploit or sensitive user data. A dedicated security contact will be added before
-the first public release.
+The 1.0.x release is published on GitHub. Report vulnerabilities privately through
+GitHub Security Advisories if available. Do not open a public issue containing a working
+exploit or sensitive user data. A dedicated security contact may be added in a later
+release; until then, use the repository's GitHub Security Advisory channel.
 
 ## Current security posture (1.0.0)
 

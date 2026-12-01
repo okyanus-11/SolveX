@@ -136,15 +136,15 @@ class SettingsView(QWidget):
             else:
                 status_text = status.detail if status.available else "Unavailable"
                 status_ok = status.available
-            row = QHBoxLayout()
-            name = _label(f"{capabilities.display_name} · {capabilities.engine_id}", "Muted")
+            engine_row = QHBoxLayout()
+            engine_name = _label(f"{capabilities.display_name} · {capabilities.engine_id}", "Muted")
             badge = _label(
                 f"{'●' if status_ok else '○'} {status_text}",
                 "CheckPass" if status_ok else "CheckFail",
             )
-            row.addWidget(name, 1)
-            row.addWidget(badge, 0, Qt.AlignmentFlag.AlignRight)
-            diagnostics_layout.addLayout(row)
+            engine_row.addWidget(engine_name, 1)
+            engine_row.addWidget(badge, 0, Qt.AlignmentFlag.AlignRight)
+            diagnostics_layout.addLayout(engine_row)
         if not registry.capabilities():
             diagnostics_layout.addWidget(_label("No engines registered.", "Muted"))
 
