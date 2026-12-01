@@ -9,7 +9,7 @@ repository's private security advisory channel. Do not open a public issue conta
 working exploit or sensitive user data. A dedicated security contact will be added before
 the first public release.
 
-## Current security posture (0.1.0)
+## Current security posture (0.2.0)
 
 - The mathematics parser is a restricted tokenizer and recursive-descent parser. It
   produces an internal syntax tree and does not use Python `eval`, `exec`, or SymPy's
@@ -20,21 +20,26 @@ the first public release.
   are bounded.
 - Unknown names, function calls, attribute access, and unsupported characters are
   rejected before symbolic computation.
-- The application has no network code, no telemetry, and no document upload.
-- Preferences are stored locally. Logs are written locally and contain diagnostic
-  messages, not question text by default.
+- Document input is local only. Images are limited to 25 MB and 40 megapixels; PDFs to
+  25 MB and 20 pages. Password-protected, malformed, and unsupported files are rejected.
+- PDF page rendering is bounded by a pixel budget. OCR is initialized once and processes
+  one bounded page at a time.
+- Extracted text must pass through an editable review dialog before solving. OCR output
+  is not treated as trusted or correct.
+- History uses a local SQLite database with foreign keys, migrations, and user-controlled
+  deletion. Attachment binaries are not stored in the database.
+- The application has no network code and no telemetry.
+- Preferences and history are stored locally. Logs are written locally and contain
+  diagnostic messages, not question text by default.
 
 ## Not yet present
 
 The following features are not implemented and must not be assumed safe:
 
-- OCR and image/PDF processing.
-- Remote AI providers.
-- Local model loading.
+- Remote AI providers or local language models.
 - User code execution.
 - Plugin loading.
-- SQLite history and attachment storage.
-- Installer and auto-update.
+- Installer, auto-update, and code signing.
 
 Each requires threat modelling, resource limits, validation, and tests before release.
 
@@ -43,11 +48,16 @@ Each requires threat modelling, resource limits, validation, and tests before re
 - SymPy is a large symbolic library. Input limits reduce resource-exhaustion risk, but a
   determined expression can still consume CPU. There is no hard process-level timeout in
   this build; cancellation is cooperative between pipeline stages.
+- PyMuPDF and the OCR runtime process untrusted documents. File, page, dimension, and
+  render budgets reduce exposure, but parser vulnerabilities remain a supply-chain risk.
+  Dependencies must be pinned and updated before release.
+- OCR can misread symbols. The review step mitigates but cannot eliminate this risk; the
+  verification result describes only the reviewed question.
 - Third-party dependency vulnerabilities are not automatically audited yet.
 - No OS credential store is used because no credentials are needed by the current
   feature set.
 
 ## Secrets
 
-Never commit API keys, tokens, or user documents. The current build requires no
-credentials.
+Never commit API keys, tokens, user documents, generated OCR fixtures with personal data,
+SQLite databases, or logs. The current build requires no credentials.

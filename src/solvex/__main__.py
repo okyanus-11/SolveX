@@ -10,6 +10,7 @@ from PySide6.QtCore import QTimer
 from solvex import __version__
 from solvex.app.application import create_application
 from solvex.app.dependencies import build_services
+from solvex.core.configuration import app_data_dir
 from solvex.logging_setup import configure_logging
 from solvex.ui.main_window import MainWindow
 
@@ -23,7 +24,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     configure_logging()
     app = create_application()
-    window = MainWindow(build_services())
+    database_path = app_data_dir() / "solvex.sqlite3"
+    window = MainWindow(build_services(database_path=database_path))
     window.show()
 
     if "--smoke-test" in arguments:

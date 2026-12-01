@@ -50,6 +50,7 @@ class ProblemType(StrEnum):
     EXPRESSION = "expression"
     EQUATION = "equation"
     DERIVATIVE = "derivative"
+    SYSTEM = "system"
     UNKNOWN = "unknown"
 
 

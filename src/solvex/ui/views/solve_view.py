@@ -2,25 +2,35 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import Qt, QThreadPool, Slot
 from PySide6.QtGui import QKeySequence, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
+    QDialog,
+    QFileDialog,
     QFrame,
     QGridLayout,
     QHBoxLayout,
+    QMessageBox,
     QPlainTextEdit,
     QProgressBar,
+    QProgressDialog,
     QPushButton,
     QVBoxLayout,
     QWidget,
 )
 
 from solvex.core.models import AssistanceMode, SolveOutcome, Subject
+from solvex.documents.models import ExtractedDocument
+from solvex.documents.service import DocumentService
 from solvex.services.question_service import QuestionService
 from solvex.ui.components.solution_panel import SolutionPanel, _label
+from solvex.ui.dialogs.document_review_dialog import DocumentReviewDialog
 from solvex.ui.examples import EXAMPLE_QUESTIONS
+from solvex.ui.workers.document_worker import DocumentWorker
 from solvex.ui.workers.solve_worker import SolveWorker
 
 
@@ -28,8 +38,12 @@ class SolveView(QWidget):
     def __init__(self, service: QuestionService, default_mode: AssistanceMode) -> None:
         super().__init__()
         self._service = service
+        self._document_service = DocumentService()
         self._thread_pool = QThreadPool.globalInstance()
         self._worker: SolveWorker | None = None
+        self._document_worker: DocumentWorker | None = None
+        self._document_progress: QProgressDialog | None = None
+        self._document_cancelled = False
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(32, 26, 32, 26)
@@ -68,6 +82,19 @@ class SolveView(QWidget):
         self._question_input.setFixedHeight(142)
         self._question_input.setTabChangesFocus(True)
         card_layout.addWidget(self._question_input)
+
+        import_row = QHBoxLayout()
+        import_row.setSpacing(8)
+        self._import_button = QPushButton("Import image or PDF")
+        self._import_button.setObjectName("SecondaryButton")
+        self._import_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._import_button.setToolTip(
+            "Read a printed worksheet locally, then review the recognized text before solving."
+        )
+        self._import_button.clicked.connect(self._import_document)
+        import_row.addWidget(self._import_button)
+        import_row.addWidget(_label("Local OCR · review required", "SmallMuted"), 1)
+        card_layout.addLayout(import_row)
 
         selectors = QHBoxLayout()
         selectors.setSpacing(12)
@@ -181,7 +208,7 @@ class SolveView(QWidget):
 
     @Slot()
     def _start_solve(self) -> None:
-        if self._worker is not None:
+        if self._worker is not None or self._document_worker is not None:
             return
         text = self._question_input.toPlainText().strip()
         if not text:
@@ -228,9 +255,92 @@ class SolveView(QWidget):
         self._cancel_button.setEnabled(False)
         self._progress_label.setText("Cancelling…")
 
+    @Slot()
+    def _import_document(self) -> None:
+        if self._worker is not None or self._document_worker is not None:
+            return
+        filename, _ = QFileDialog.getOpenFileName(
+            self,
+            "Open a worksheet or PDF",
+            "",
+            "Worksheets (*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff *.pdf);;All files (*)",
+        )
+        if not filename:
+            return
+
+        self._document_cancelled = False
+        self._document_progress = QProgressDialog(
+            "Reading the document and recognizing text locally…",
+            "Cancel",
+            0,
+            0,
+            self,
+        )
+        self._document_progress.setWindowTitle("Import worksheet")
+        self._document_progress.setWindowModality(Qt.WindowModality.WindowModal)
+        self._document_progress.setMinimumDuration(0)
+        self._document_progress.setAutoClose(False)
+        self._document_progress.canceled.connect(self._cancel_document)
+
+        worker = DocumentWorker(self._document_service, Path(filename))
+        worker.signals.finished.connect(self._on_document_finished)
+        worker.signals.failed.connect(self._on_document_failed)
+        worker.signals.cancelled.connect(self._on_document_cancelled)
+        self._document_worker = worker
+        self._solve_button.setEnabled(False)
+        self._import_button.setEnabled(False)
+        self._document_progress.show()
+        self._thread_pool.start(worker)
+
+    @Slot()
+    def _cancel_document(self) -> None:
+        self._document_cancelled = True
+        if self._document_worker is not None:
+            self._document_worker.cancel()
+        self._close_document_progress()
+        self._reset_import_controls()
+
+    def _close_document_progress(self) -> None:
+        if self._document_progress is not None:
+            self._document_progress.close()
+            self._document_progress.deleteLater()
+            self._document_progress = None
+
+    def _reset_import_controls(self) -> None:
+        self._document_worker = None
+        self._import_button.setEnabled(True)
+        self._solve_button.setEnabled(self._worker is None)
+
+    @Slot(object)
+    def _on_document_finished(self, document: ExtractedDocument) -> None:
+        self._close_document_progress()
+        cancelled = self._document_cancelled
+        self._reset_import_controls()
+        if cancelled:
+            return
+        dialog = DocumentReviewDialog(document, self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        text = dialog.reviewed_text()
+        if text:
+            self._question_input.setPlainText(text)
+            self._question_input.setFocus()
+
+    @Slot(str)
+    def _on_document_failed(self, message: str) -> None:
+        self._close_document_progress()
+        self._reset_import_controls()
+        QMessageBox.warning(self, "Could not read document", message)
+
+    @Slot()
+    def _on_document_cancelled(self) -> None:
+        self._close_document_progress()
+        self._reset_import_controls()
+
     def _set_busy(self, busy: bool) -> None:
         self._solve_button.setEnabled(not busy)
         self._solve_button.setText("Solving…" if busy else "Solve question")
+        self._import_button.setEnabled(not busy and self._document_worker is None)
         self._progress_row.setVisible(busy)
         self._progress_label.setText("Parsing, solving, and verifying…")
         self._cancel_button.setEnabled(busy)
@@ -243,3 +353,5 @@ class SolveView(QWidget):
     def cancel_active_request(self) -> None:
         if self._worker is not None:
             self._worker.cancel()
+        if self._document_worker is not None:
+            self._document_worker.cancel()

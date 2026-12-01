@@ -38,7 +38,7 @@ class Sidebar(QFrame):
         self._buttons: list[QPushButton] = []
         group = QButtonGroup(self)
         group.setExclusive(True)
-        for index, label in enumerate(("Home", "Solve", "Settings")):
+        for index, label in enumerate(("Home", "Solve", "Library", "History", "Settings")):
             button = QPushButton(label)
             button.setObjectName("NavButton")
             button.setCheckable(True)

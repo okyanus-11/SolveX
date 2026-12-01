@@ -1,6 +1,6 @@
 # SOLVEX architecture overview
 
-Status: initial implementation (0.1.0)
+Status: implementation 0.2.0
 
 SOLVEX is a modular monolith. The desktop process contains clearly separated layers, and
 each solving engine is independently testable. No remote services are involved in the
@@ -10,30 +10,42 @@ current build.
 
 ```text
 PySide6 views
+    |-- DocumentService -> ExtractedDocument -> review dialog
     |
-QuestionService
-    |
-QuestionParser -> ParsedQuestion
+QuestionService -> QuestionParser -> ParsedQuestion
     |
 Orchestrator
-    |-- EngineRegistry -> SolverEngine (MathematicsEngine in 0.1.0)
+    |-- EngineRegistry -> SolverEngine (MathematicsEngine in 0.2.0)
     |-- VerificationService -> subject verifier
     |-- ExplanationBuilder -> Explanation
     |
 SolveOutcome (question + solution + explanation)
+    |
+HistoryRepository -> SQLite (history and Library)
 ```
 
 ### Presentation
 
 `solvex.ui` owns windows, navigation, input, progress, cancellation, and result
-rendering. It contains no solving logic. Solvers run through a `QRunnable` worker so the
-event loop is never blocked.
+rendering. It contains no solving logic. Solvers and document extraction run through
+`QRunnable` workers so the event loop is never blocked.
 
 ### Application service
 
 `QuestionService` validates that a question exists, asks the parser to create a typed
 `ParsedQuestion`, and sends it to the orchestrator. The UI depends on this service, not on
 individual engines.
+
+### Document input
+
+`DocumentService` accepts only bounded local files. It validates size, suffix, image
+dimensions, PDF page count, encryption, and parse success before recognition. Embedded
+PDF text is preferred; scanned or image-only pages are rendered at a bounded scale and
+passed to RapidOCR with ONNX Runtime. The OCR engine is initialized once and reused.
+
+Extraction produces page text, source regions, confidence, and warnings. The UI presents
+this in an editable dialog and only sends the reviewed text to `QuestionService`. OCR text
+is never treated as a verified question automatically.
 
 ### Question parsing
 
@@ -68,6 +80,19 @@ Every engine implements `SolverEngine`:
 
 The mathematics engine in 0.1.0 handles arithmetic, simplification, single-variable
 linear and quadratic equations with real roots, and differentiation.
+
+### Persistence
+
+`HistoryRepository` uses the standard-library `sqlite3` driver with explicit schema
+migrations stored in `PRAGMA user_version`. Every operation opens a short-lived
+connection, enables foreign keys and WAL mode, and commits or rolls back as a unit.
+Questions and solutions are stored in normalized columns plus the validated
+`SolveOutcome` JSON so a saved result can be rendered exactly as it was produced. The
+Library is a `saved` flag on a solution, not a second copy.
+
+Deleting a solution removes its question when no other solution references it. Clearing
+history removes questions and solutions. Attachments are represented in the schema but
+are not copied into the database; document input is not retained after extraction.
 
 ### Verification
 
@@ -124,19 +149,14 @@ exponents. The resulting syntax tree is converted directly to SymPy objects. Pyt
 
 ## Threading and cancellation
 
-The UI creates a `SolveWorker` on the Qt thread pool. Worker signals are delivered to the
-UI thread. `SolveContext` carries a `threading.Event`; the parser, engine, and verifier
-check it between stages. Cancellation is cooperative, which is documented as a residual
-limitation for long symbolic operations.
-
-## Persistence
-
-The current build stores only UI preferences through `QSettings`. SQLite history,
-attachments, and migrations are planned for a later milestone. The data layer will be
-accessed through repositories when it is introduced.
+The UI creates a `SolveWorker` or `DocumentWorker` on the Qt thread pool. Worker signals
+are delivered to the UI thread. Each worker carries a `threading.Event`; the solve
+pipeline and document service check it between stages and pages. Cancellation is
+cooperative, which is documented as a residual limitation for long symbolic operations
+and a single OCR call.
 
 ## Deliberate omissions
 
 The repository does not create empty packages for unimplemented subjects. Modules appear
-when their functionality and tests exist. OCR, PDF, AI, and additional engines will be
-added behind their existing contracts as their milestones begin.
+when their functionality and tests exist. Additional engines, AI, Check and Exam Prep,
+and packaging will be added behind their existing contracts as their milestones begin.

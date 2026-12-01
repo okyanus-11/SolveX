@@ -46,7 +46,14 @@ class SettingsView(QWidget):
     theme_changed = Signal(str)
     default_mode_changed = Signal(str)
 
-    def __init__(self, registry: EngineRegistry, theme: str, default_mode: AssistanceMode) -> None:
+    def __init__(
+        self,
+        registry: EngineRegistry,
+        theme: str,
+        default_mode: AssistanceMode,
+        *,
+        database_path: str | None = None,
+    ) -> None:
         super().__init__()
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -108,6 +115,7 @@ class SettingsView(QWidget):
             ("PySide6", PySide6.__version__),
             ("SymPy", sympy.__version__),
             ("Data location", str(app_data_dir())),
+            ("History database", database_path or "Not enabled in this session"),
         )
         for row, (name, value) in enumerate(rows):
             diagnostics_grid.addWidget(_label(name, "FieldLabel"), row, 0)
@@ -143,8 +151,10 @@ class SettingsView(QWidget):
         data_card, data_layout = self._card("Storage and data")
         data_layout.addWidget(
             _label(
-                "This build stores only interface preferences. Question history, saved "
-                "solutions, attachments, and telemetry are not implemented.",
+                "Questions, solutions, and library selections are stored in a local "
+                "SQLite database. You can delete individual entries or clear all history "
+                "from the History screen. No telemetry or question content leaves this "
+                "computer.",
                 "Muted",
             )
         )

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "solvex"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline-first educational desktop application that solves, verifies, and explains academic problems."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -21,6 +21,15 @@ dev = [
     "mypy>=1.13,<2",
     "pytest>=8.3,<9",
     "ruff>=0.8,<1",
+]
+ocr = [
+    "onnxruntime>=1.32,<2",
+    "pillow>=11,<14",
+    "pymupdf>=1.26,<3",
+    "rapidocr>=3.10,<4",
+]
+build = [
+    "pyinstaller>=6.15,<7",
 ]
 
 [project.gui-scripts]

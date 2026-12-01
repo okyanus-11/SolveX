@@ -372,6 +372,31 @@ QPushButton#ModeButton:checked {
     border-color: $accent;
 }
 
+QListWidget#HistoryList {
+    background: transparent;
+    border: none;
+    outline: none;
+}
+
+QListWidget#HistoryList::item {
+    background: $surface_alt;
+    color: $text;
+    border: 1px solid $border;
+    border-radius: 10px;
+    padding: 9px 10px;
+    margin-bottom: 6px;
+}
+
+QListWidget#HistoryList::item:hover {
+    border-color: $accent;
+}
+
+QListWidget#HistoryList::item:selected {
+    background: $accent_soft;
+    color: $text;
+    border-color: $accent;
+}
+
 QLabel#PillSuccess {
     background: $success_soft;
     color: $success;

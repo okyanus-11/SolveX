@@ -3,6 +3,36 @@
 All notable changes to SOLVEX are documented in this file. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-01
+
+### Added
+
+- SQLite migrations and a thread-safe history repository for solved questions,
+  verification records, library selections, and future practice records.
+- Automatic local history persistence with a Library view, individual deletion, and
+  clear-all deletion.
+- Bounded image and PDF input with native PDF text extraction, local RapidOCR/ONNX Runtime
+  recognition for scanned pages, source regions, confidence records, and explicit
+  warnings.
+- Mandatory editable review dialog before extracted text can enter the solver.
+- Background document extraction with cancellation and visible progress.
+- Document and history tests, including native PDF, scanned PDF, and image recognition.
+- Optional `ocr` and `build` dependency groups.
+
+### Changed
+
+- History and document support are now disclosed in Settings and diagnostics.
+- The README and architecture notes describe the 0.2.0 capabilities and limits.
+- CI installs the OCR group so document recognition is tested on Linux as well as
+  Windows.
+
+### Not yet implemented
+
+- Additional subject engines.
+- Optional AI backends.
+- Check and Exam Prep modes.
+- Windows packaging and installer.
+
 ## [0.1.0] - 2026-12-01
 
 ### Added
