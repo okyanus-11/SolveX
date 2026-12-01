@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "solvex"
+version = "0.1.0"
+description = "Offline-first educational desktop application that solves, verifies, and explains academic problems."
+readme = "README.md"
+requires-python = ">=3.14"
+authors = [{ name = "SOLVEX contributors" }]
+keywords = ["education", "mathematics", "offline-first", "pyside6"]
+dependencies = [
+    "PySide6>=6.8,<7",
+    "pydantic>=2.9,<3",
+    "sympy>=1.13,<2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.13,<2",
+    "pytest>=8.3,<9",
+    "ruff>=0.8,<1",
+]
+
+[project.gui-scripts]
+solvex = "solvex.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/solvex"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# These files intentionally contain Unicode mathematical notation (minus, multiplication,
+# full-width forms) that the parser normalizes.
+"src/solvex/engines/mathematics/parser.py" = ["RUF001"]
+"tests/unit/test_math_parser.py" = ["RUF001"]
+
+[tool.mypy]
+files = ["src/solvex"]
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+ignore_missing_imports = true

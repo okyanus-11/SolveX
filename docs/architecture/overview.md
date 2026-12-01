@@ -1,0 +1,142 @@
+# SOLVEX architecture overview
+
+Status: initial implementation (0.1.0)
+
+SOLVEX is a modular monolith. The desktop process contains clearly separated layers, and
+each solving engine is independently testable. No remote services are involved in the
+current build.
+
+## Layers
+
+```text
+PySide6 views
+    |
+QuestionService
+    |
+QuestionParser -> ParsedQuestion
+    |
+Orchestrator
+    |-- EngineRegistry -> SolverEngine (MathematicsEngine in 0.1.0)
+    |-- VerificationService -> subject verifier
+    |-- ExplanationBuilder -> Explanation
+    |
+SolveOutcome (question + solution + explanation)
+```
+
+### Presentation
+
+`solvex.ui` owns windows, navigation, input, progress, cancellation, and result
+rendering. It contains no solving logic. Solvers run through a `QRunnable` worker so the
+event loop is never blocked.
+
+### Application service
+
+`QuestionService` validates that a question exists, asks the parser to create a typed
+`ParsedQuestion`, and sends it to the orchestrator. The UI depends on this service, not on
+individual engines.
+
+### Question parsing
+
+`QuestionParser` normalizes instructional text, detects whether the request is an
+expression, equation, or derivative, and assigns a subject when it is confident. Natural
+language that cannot be classified is not forced into the mathematics engine; the
+orchestrator returns an explicit unsupported result.
+
+The parsed model preserves raw text separately from normalized text and carries
+confidence, warnings, source regions, equations, units, and constraints for future input
+types.
+
+### Orchestration
+
+`Orchestrator` selects an engine from the `EngineRegistry` using subject and problem
+type. It validates the question, invokes the engine with a `SolveContext`, runs
+verification only for solved results, and asks the explanation builder for mode-specific
+output.
+
+Failures in optional components must not crash the application. A verifier exception
+becomes an unsupported verification result with a note, not a false success.
+
+### Engines
+
+Every engine implements `SolverEngine`:
+
+- `capabilities` declares subjects, problem types, offline availability, AI requirement,
+  languages, and limitations.
+- `validate` reports reasons a question cannot be handled.
+- `solve` returns the common `SolutionResult` contract.
+- `health_check` lets the UI report availability.
+
+The mathematics engine in 0.1.0 handles arithmetic, simplification, single-variable
+linear and quadratic equations with real roots, and differentiation.
+
+### Verification
+
+`VerificationService` dispatches by subject. The mathematics verifier does not call the
+solving functions again. It:
+
+- substitutes equation solutions into the original equation and additionally evaluates
+  both sides numerically;
+- checks a negative discriminant when the engine reports no real solutions;
+- compares simplified expressions by numeric sampling and symbolic equivalence;
+- checks derivatives using symbolic differentiation and finite-difference estimates of
+  the original expression.
+
+Verification records `Verified`, `Partially verified`, `Not independently verified`,
+`Verification failed`, or `Unsupported`, plus individual checks. A result is never
+upgraded because the engine returned successfully.
+
+### Explanation
+
+`ExplanationBuilder` consumes the actual `SolutionResult` and `VerificationResult`. It does
+not calculate. Learn mode exposes the method, all working steps, assumptions, and
+warnings. Quick mode limits the working to the essential calculation while preserving
+verification status and warnings.
+
+## Data contracts
+
+`ParsedQuestion` separates:
+
+- what the user supplied (`raw_text`, input metadata);
+- what was normalized or inferred (`normalized_text`, subject, topic, confidence);
+- what was assumed or remains uncertain (`warnings`, `confidence`).
+
+`SolutionResult` carries status, structured final answer, ordered explanation steps,
+method, assumptions, warnings, verification, confidence, sources, and processing time.
+
+## Restricted mathematics syntax
+
+`engines/mathematics/parser.py` implements normalization, tokenization, and a
+recursive-descent parser. It supports:
+
+- numbers, decimal literals, exact `Fraction` values;
+- single-letter variables and `pi`;
+- `+ - * / ^`, brackets, implicit multiplication such as `2x` and `3(x + 1)`;
+- functions `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sqrt`, `exp`, `log`, `ln`,
+  `abs`;
+- equations with one top-level `=`;
+- Unicode superscripts, minus signs, multiplication signs, division signs, and full-width
+  operators.
+
+It rejects unknown names, unknown functions, attribute access, Python keywords used as
+code, multiple equations, excessive nesting, oversized literals, and large constant
+exponents. The resulting syntax tree is converted directly to SymPy objects. Python
+`eval`, `exec`, and `parse_expr` are not used.
+
+## Threading and cancellation
+
+The UI creates a `SolveWorker` on the Qt thread pool. Worker signals are delivered to the
+UI thread. `SolveContext` carries a `threading.Event`; the parser, engine, and verifier
+check it between stages. Cancellation is cooperative, which is documented as a residual
+limitation for long symbolic operations.
+
+## Persistence
+
+The current build stores only UI preferences through `QSettings`. SQLite history,
+attachments, and migrations are planned for a later milestone. The data layer will be
+accessed through repositories when it is introduced.
+
+## Deliberate omissions
+
+The repository does not create empty packages for unimplemented subjects. Modules appear
+when their functionality and tests exist. OCR, PDF, AI, and additional engines will be
+added behind their existing contracts as their milestones begin.

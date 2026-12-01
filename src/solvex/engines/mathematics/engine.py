@@ -1,0 +1,579 @@
+"""Deterministic mathematics engine built on the restricted parser and SymPy."""
+
+from __future__ import annotations
+
+import logging
+import math
+from time import perf_counter
+
+import sympy
+from sympy.polys.polyerrors import PolynomialError
+
+from solvex.core.capabilities import EngineCapabilities
+from solvex.core.exceptions import QuestionParseError, SolveCancelled
+from solvex.core.models import (
+    ExplanationStep,
+    FinalAnswer,
+    ParsedQuestion,
+    ProblemType,
+    SolutionResult,
+    SolutionStatus,
+    Subject,
+)
+from solvex.engines.base.interface import SolveContext, SolverEngine
+from solvex.engines.base.results import (
+    build_solution,
+    failed_result,
+    unsupported_result,
+)
+from solvex.engines.mathematics.expression import to_sympy
+from solvex.engines.mathematics.parser import Relation, parse_relation
+
+logger = logging.getLogger(__name__)
+
+_MAX_QUADRATIC_DEGREE = 2
+_LINEAR_DEGREE = 1
+
+
+def _format_expression(expression: sympy.Expr) -> str:
+    return sympy.sstr(expression).replace("**", "^")
+
+
+def _decimal_note(expression: sympy.Expr) -> str | None:
+    if expression.is_number is not True or expression.is_real is not True:
+        return None
+    try:
+        value = float(expression.evalf(12))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(value) or value.is_integer():
+        return None
+    return f"{value:.10g}"
+
+
+class MathematicsEngine(SolverEngine):
+    """Exact arithmetic, algebra, equations, and differentiation."""
+
+    engine_id = "mathematics.core"
+
+    def __init__(self) -> None:
+        self._capabilities = EngineCapabilities(
+            engine_id=self.engine_id,
+            display_name="Mathematics",
+            subjects=[Subject.MATHEMATICS],
+            problem_types=[
+                ProblemType.EXPRESSION,
+                ProblemType.EQUATION,
+                ProblemType.DERIVATIVE,
+            ],
+            offline=True,
+            requires_ai=False,
+            languages=["en"],
+            limitations=[
+                "Single-variable linear and quadratic equations only.",
+                "Quadratic equations are solved over the real numbers.",
+                "Complex numbers, systems, and higher-degree equations are not supported.",
+                "The supported function list is limited to common elementary functions.",
+            ],
+        )
+
+    @property
+    def capabilities(self) -> EngineCapabilities:
+        return self._capabilities
+
+    def validate(self, question: ParsedQuestion) -> list[str]:
+        errors: list[str] = []
+        if question.subject is not Subject.MATHEMATICS:
+            errors.append("The mathematics engine only handles mathematics questions.")
+        if question.problem_type not in self._capabilities.problem_types:
+            errors.append("This problem type is not supported by the mathematics engine.")
+        if not question.normalized_text.strip():
+            errors.append("The question does not contain a mathematical expression.")
+        return errors
+
+    def solve(self, question: ParsedQuestion, context: SolveContext) -> SolutionResult:
+        started = perf_counter()
+        context.check_cancelled()
+
+        try:
+            if question.problem_type is ProblemType.DERIVATIVE:
+                result = self._solve_derivative(question, context)
+            elif question.problem_type is ProblemType.EQUATION:
+                result = self._solve_equation(question, context)
+            elif question.problem_type is ProblemType.EXPRESSION:
+                result = self._solve_expression(question, context)
+            else:
+                result = unsupported_result(
+                    question,
+                    self.engine_id,
+                    "SOLVEX could not identify what kind of mathematics question this is.",
+                )
+        except SolveCancelled:
+            raise
+        except QuestionParseError as exc:
+            result = failed_result(
+                question,
+                self.engine_id,
+                str(exc),
+            )
+        except ZeroDivisionError:
+            result = failed_result(
+                question,
+                self.engine_id,
+                "SOLVEX cannot divide by zero. Check the denominator in the question.",
+            )
+        except (ValueError, OverflowError) as exc:
+            result = failed_result(
+                question,
+                self.engine_id,
+                f"This calculation could not be completed safely: {exc}",
+            )
+        except Exception:
+            logger.exception("The mathematics engine failed unexpectedly")
+            result = failed_result(
+                question,
+                self.engine_id,
+                "Something went wrong while solving this question. "
+                "Try a simpler form or check the expression.",
+            )
+
+        result.processing_time = perf_counter() - started
+        return result
+
+    def _solve_expression(self, question: ParsedQuestion, context: SolveContext) -> SolutionResult:
+        relation = parse_relation(question.normalized_text)
+        if relation.right is not None:
+            return self._solve_equation(question, context)
+
+        context.check_cancelled()
+        expression = to_sympy(relation.left)
+        variables = expression.free_symbols
+
+        if variables:
+            simplified = sympy.simplify(expression)
+            context.check_cancelled()
+            display = _format_expression(simplified)
+            steps = [
+                ExplanationStep(
+                    title="Read the expression",
+                    detail="Simplify the expression using exact symbolic algebra.",
+                    expression=relation.source,
+                ),
+                ExplanationStep(
+                    title="Simplify",
+                    detail="Collect like terms and reduce the expression.",
+                    expression=display,
+                ),
+            ]
+            return build_solution(
+                question,
+                self.engine_id,
+                status=SolutionStatus.SUCCESS,
+                answer=FinalAnswer(
+                    display=display, values=[sympy.sstr(simplified)], kind="expression"
+                ),
+                steps=steps,
+                method="Algebraic simplification using exact symbolic arithmetic",
+                confidence=0.98,
+            )
+
+        value = sympy.simplify(expression)
+        context.check_cancelled()
+
+        if value.has(sympy.zoo):
+            return failed_result(
+                question,
+                self.engine_id,
+                "SOLVEX cannot divide by zero. Check the denominator in the question.",
+            )
+        if value.has(sympy.nan):
+            return failed_result(
+                question,
+                self.engine_id,
+                "This expression is undefined for the supplied values.",
+            )
+        if value.has(sympy.oo, -sympy.oo):
+            return failed_result(
+                question,
+                self.engine_id,
+                "This expression does not have a finite value.",
+            )
+        if value.is_real is False:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "This result is not a real number. Complex-number arithmetic is not supported yet.",
+            )
+
+        display = _format_expression(value)
+        approximation = _decimal_note(value)
+        detail = "Evaluate the expression using exact arithmetic."
+        if approximation:
+            detail += f" Its decimal approximation is approximately {approximation}."
+
+        steps = [
+            ExplanationStep(
+                title="Read the expression",
+                detail="Evaluate the expression using the standard order of operations.",
+                expression=relation.source,
+            ),
+            ExplanationStep(
+                title="Calculate the exact value",
+                detail=detail,
+                expression=display,
+            ),
+        ]
+        return build_solution(
+            question,
+            self.engine_id,
+            status=SolutionStatus.SUCCESS,
+            answer=FinalAnswer(display=display, values=[sympy.sstr(value)], kind="number"),
+            steps=steps,
+            method="Exact arithmetic with fractions",
+            confidence=0.99,
+        )
+
+    def _solve_equation(self, question: ParsedQuestion, context: SolveContext) -> SolutionResult:
+        relation = parse_relation(question.normalized_text)
+        if relation.right is None:
+            return failed_result(
+                question,
+                self.engine_id,
+                "This is an expression, not an equation. Add an equals sign and a "
+                "right-hand side to solve an equation.",
+            )
+
+        context.check_cancelled()
+        left = to_sympy(relation.left)
+        right = to_sympy(relation.right)
+        difference = sympy.expand(left - right)
+        variables = sorted(left.free_symbols | right.free_symbols, key=str)
+
+        if len(variables) > 1:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "Equations with more than one unknown are not supported yet. "
+                "SOLVEX currently solves single-variable equations.",
+            )
+
+        if not variables:
+            return self._solve_constant_equation(question, relation, left, right)
+
+        variable = variables[0]
+        try:
+            polynomial = sympy.Poly(difference, variable)
+        except PolynomialError:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "This is not a polynomial equation. Non-polynomial equations are not "
+                "supported yet.",
+            )
+
+        if sympy.simplify(difference) == 0:
+            return self._constant_truth_result(question, relation, is_true=True)
+        if polynomial.degree() == 0:
+            return self._constant_truth_result(question, relation, is_true=False)
+
+        degree = int(polynomial.degree())
+        if degree == _LINEAR_DEGREE:
+            return self._solve_linear(question, relation, polynomial, variable)
+        if degree == _MAX_QUADRATIC_DEGREE:
+            return self._solve_quadratic(question, relation, polynomial, variable)
+
+        return unsupported_result(
+            question,
+            self.engine_id,
+            "Equations above degree two are not supported yet. "
+            "SOLVEX currently solves linear and quadratic equations.",
+        )
+
+    def _solve_constant_equation(
+        self,
+        question: ParsedQuestion,
+        relation: Relation,
+        left: sympy.Expr,
+        right: sympy.Expr,
+    ) -> SolutionResult:
+        is_true = sympy.simplify(left - right) == 0
+        return self._constant_truth_result(question, relation, is_true=bool(is_true))
+
+    def _constant_truth_result(
+        self, question: ParsedQuestion, relation: Relation, *, is_true: bool
+    ) -> SolutionResult:
+        display = (
+            "The equation is true." if is_true else "The equation is false; there is no solution."
+        )
+        steps = [
+            ExplanationStep(
+                title="Read the equation",
+                expression=relation.source,
+            ),
+            ExplanationStep(
+                title="Evaluate both sides",
+                detail="Simplify each side and compare the results.",
+                expression=display,
+            ),
+        ]
+        return build_solution(
+            question,
+            self.engine_id,
+            status=SolutionStatus.SUCCESS,
+            answer=FinalAnswer(
+                display=display,
+                values=[],
+                kind="identity" if is_true else "contradiction",
+            ),
+            steps=steps,
+            method="Comparing both sides of a statement with no unknown",
+            warnings=["There is no variable to solve for in this equation."],
+            confidence=0.99,
+        )
+
+    def _solve_linear(
+        self,
+        question: ParsedQuestion,
+        relation: Relation,
+        polynomial: sympy.Poly,
+        variable: sympy.Symbol,
+    ) -> SolutionResult:
+        coefficient, constant = polynomial.all_coeffs()
+        root = sympy.simplify(-constant / coefficient)
+        variable_name = str(variable)
+        steps = [
+            ExplanationStep(
+                title="Recognise the equation",
+                detail=f"This is a linear equation in {variable_name}.",
+                expression=relation.source,
+            ),
+            ExplanationStep(
+                title="Rearrange into standard form",
+                detail="Move every term to the left-hand side.",
+                expression=f"{_format_expression(polynomial.as_expr())} = 0",
+            ),
+            ExplanationStep(
+                title="Identify the coefficients",
+                detail=f"Compare with a·{variable_name} + b = 0.",
+                expression=(
+                    f"a = {_format_expression(coefficient)}, b = {_format_expression(constant)}"
+                ),
+            ),
+            ExplanationStep(
+                title=f"Isolate {variable_name}",
+                detail="Subtract the constant and divide both sides by the coefficient.",
+                expression=f"{variable_name} = {_format_expression(root)}",
+            ),
+        ]
+        return build_solution(
+            question,
+            self.engine_id,
+            status=SolutionStatus.SUCCESS,
+            answer=FinalAnswer(
+                display=f"{variable_name} = {_format_expression(root)}",
+                values=[sympy.sstr(root)],
+                kind="equation_solution",
+            ),
+            steps=steps,
+            method="Isolating the variable in a linear equation",
+            assumptions=[f"{variable_name} is treated as a real variable."],
+            confidence=0.99,
+        )
+
+    def _solve_quadratic(
+        self,
+        question: ParsedQuestion,
+        relation: Relation,
+        polynomial: sympy.Poly,
+        variable: sympy.Symbol,
+    ) -> SolutionResult:
+        a, b, c = polynomial.all_coeffs()
+        variable_name = str(variable)
+        discriminant = sympy.simplify(b**2 - 4 * a * c)
+        difference = polynomial.as_expr()
+
+        steps = [
+            ExplanationStep(
+                title="Recognise the equation",
+                detail=f"This is a quadratic equation in {variable_name}.",
+                expression=relation.source,
+            ),
+            ExplanationStep(
+                title="Identify the coefficients",
+                detail=(f"Compare with a·{variable_name}² + b·{variable_name} + c = 0."),
+                expression=(
+                    f"a = {_format_expression(a)}, "
+                    f"b = {_format_expression(b)}, "
+                    f"c = {_format_expression(c)}"
+                ),
+            ),
+            ExplanationStep(
+                title="Calculate the discriminant",
+                detail="The discriminant shows how many real solutions exist.",
+                expression=(f"D = b² - 4ac = {_format_expression(discriminant)}"),
+            ),
+        ]
+
+        if discriminant.is_negative is True:
+            steps.append(
+                ExplanationStep(
+                    title="Interpret the discriminant",
+                    detail=("The discriminant is negative, so the equation has no real solutions."),
+                    expression="D < 0",
+                )
+            )
+            return build_solution(
+                question,
+                self.engine_id,
+                status=SolutionStatus.SUCCESS,
+                answer=FinalAnswer(
+                    display="No real solutions",
+                    values=[],
+                    kind="no_real_solution",
+                ),
+                steps=steps,
+                method="Using the discriminant of a quadratic equation",
+                assumptions=[f"{variable_name} is treated as a real variable."],
+                warnings=["Complex solutions are not reported in this build."],
+                confidence=0.98,
+            )
+
+        if discriminant.is_zero is True:
+            root = sympy.simplify(-b / (2 * a))
+            roots = [root]
+        else:
+            square_root = sympy.sqrt(discriminant)
+            roots = [
+                sympy.simplify((-b - square_root) / (2 * a)),
+                sympy.simplify((-b + square_root) / (2 * a)),
+            ]
+
+        roots = sorted(set(roots), key=sympy.default_sort_key)
+        roots_are_rational = all(bool(root.is_rational) for root in roots)
+
+        if roots_are_rational:
+            factored = sympy.factor(difference)
+            steps.append(
+                ExplanationStep(
+                    title="Factorise the quadratic",
+                    detail=(
+                        "The roots are rational, so the quadratic can be written as a "
+                        "product of linear factors."
+                    ),
+                    expression=f"{_format_expression(factored)} = 0",
+                )
+            )
+        else:
+            steps.append(
+                ExplanationStep(
+                    title="Apply the quadratic formula",
+                    detail=(
+                        f"Substitute the coefficients into {variable_name} = (-b ± sqrt(D)) / (2a)."
+                    ),
+                    expression=(
+                        f"{variable_name} = "
+                        f"({_format_expression(-b)} ± sqrt("
+                        f"{_format_expression(discriminant)})) / "
+                        f"{_format_expression(2 * a)}"
+                    ),
+                )
+            )
+
+        if len(roots) == 1:
+            answer_display = f"{variable_name} = {_format_expression(roots[0])}"
+            final_detail = "There is one repeated real solution."
+        else:
+            answer_display = " or ".join(
+                f"{variable_name} = {_format_expression(root)}" for root in roots
+            )
+            final_detail = "Both values satisfy the original equation."
+        steps.append(
+            ExplanationStep(
+                title="State the solutions",
+                detail=final_detail,
+                expression=answer_display,
+            )
+        )
+
+        return build_solution(
+            question,
+            self.engine_id,
+            status=SolutionStatus.SUCCESS,
+            answer=FinalAnswer(
+                display=answer_display,
+                values=[sympy.sstr(root) for root in roots],
+                kind="equation_solution",
+            ),
+            steps=steps,
+            method="Factoring or using the quadratic formula",
+            assumptions=[f"{variable_name} is treated as a real variable."],
+            confidence=0.98,
+        )
+
+    def _solve_derivative(self, question: ParsedQuestion, context: SolveContext) -> SolutionResult:
+        relation = parse_relation(question.normalized_text)
+        if relation.right is not None:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "Differentiation expects an expression, not an equation.",
+            )
+
+        context.check_cancelled()
+        expression = to_sympy(relation.left)
+        variables = sorted(expression.free_symbols, key=str)
+        variable_name = question.unknowns[0] if question.unknowns else "x"
+
+        if len(variables) > 1:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "Differentiation with more than one variable is not supported yet.",
+            )
+        if variables and str(variables[0]) != variable_name:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                f"The expression uses {variables[0]} but the requested variable is "
+                f"{variable_name}.",
+            )
+
+        variable = sympy.Symbol(variable_name)
+        derivative = sympy.diff(expression, variable)
+        simplified = sympy.simplify(derivative)
+        context.check_cancelled()
+
+        steps = [
+            ExplanationStep(
+                title="Identify the expression",
+                detail=f"Differentiate with respect to {variable_name}.",
+                expression=relation.source,
+            ),
+            ExplanationStep(
+                title="Differentiate",
+                detail="Apply the standard differentiation rules term by term.",
+                expression=(f"d/d{variable_name} = {_format_expression(simplified)}"),
+            ),
+        ]
+        if simplified != derivative:
+            steps.append(
+                ExplanationStep(
+                    title="Simplify",
+                    detail="Collect terms to produce the final derivative.",
+                    expression=_format_expression(simplified),
+                )
+            )
+
+        return build_solution(
+            question,
+            self.engine_id,
+            status=SolutionStatus.SUCCESS,
+            answer=FinalAnswer(
+                display=_format_expression(simplified),
+                values=[sympy.sstr(simplified)],
+                kind="expression",
+            ),
+            steps=steps,
+            method="Symbolic differentiation",
+            confidence=0.98,
+        )
