@@ -138,3 +138,20 @@ def test_quick_mode_has_fewer_working_steps(services) -> None:
     quick_steps = sum(len(section.steps) for section in quick.explanation.sections)
     assert quick_steps < learn_steps
     assert quick.explanation.mode is AssistanceMode.QUICK
+
+
+def test_complex_number_arithmetic_is_supported(services) -> None:
+    outcome = solve(services, "3 + 2i")
+    solution = outcome.solution
+    assert solution.status is SolutionStatus.SUCCESS
+    assert solution.final_answer.display == "3 + 2*I"
+    assert solution.final_answer.values == ["3 + 2*I"]
+    assert solution.verification.status is VerificationStatus.UNSUPPORTED
+    assert any("check" in note.lower() for note in solution.verification.notes)
+
+
+def test_imaginary_unit_simplifies_exactly(services) -> None:
+    outcome = solve(services, "i^2")
+    solution = outcome.solution
+    assert solution.status is SolutionStatus.SUCCESS
+    assert solution.final_answer.display == "-1"
