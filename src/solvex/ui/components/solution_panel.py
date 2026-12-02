@@ -369,7 +369,7 @@ class SolutionPanel(QWidget):
                 f"The PDF report could not be created: {exc}",
             )
             return
-        QMessageBox.information(self, "SOLVEX", f"Solution exported to:\\n{path}")
+        QMessageBox.information(self, "SOLVEX", f"Solution exported to:\n{path}")
 
     def _request_ai(self, outcome: SolveOutcome, button: QPushButton) -> None:
         if self._ai_explainer is None or not self._ai_explainer.available:
