@@ -265,8 +265,9 @@ class MathematicsVerifier:
         self, question: ParsedQuestion, solution: SolutionResult, context: SolveContext
     ) -> VerificationResult:
         variable_name = question.parameters.get("variable", "x")
-        point_text = question.parameters.get("point", "0").strip().lower()
-        if point_text in (
+        point_text = question.parameters.get("point", "0").strip()
+        point_key = point_text.lower()
+        if point_key in (
             "infinity",
             "+infinity",
             "inf",
