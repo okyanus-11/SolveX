@@ -26,8 +26,9 @@ All notable changes to SOLVEX are documented in this file. The project follows
 
 ### Limitations
 
-- Matrix, complex-expression, and infinite-limit results do not yet have independent
-  verifiers. Function plotting is limited to a fixed `x`/`y` range of -10 to 10.
+- Complex-expression and infinite-limit results do not yet have independent verifiers.
+  Matrix results have an independent exact verifier for rational entries. Function
+  plotting is limited to a fixed `x`/`y` range of -10 to 10.
 
 ## [1.0.2] - 2026-12-01
 
