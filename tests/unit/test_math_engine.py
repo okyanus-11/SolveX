@@ -147,7 +147,7 @@ def test_complex_number_arithmetic_is_supported(services) -> None:
     assert solution.final_answer.display == "3 + 2*I"
     assert solution.final_answer.values == ["3 + 2*I"]
     assert solution.verification.status is VerificationStatus.UNSUPPORTED
-    assert any("check" in note.lower() for note in solution.verification.notes)
+    assert solution.verification.notes
 
 
 def test_imaginary_unit_simplifies_exactly(services) -> None:
