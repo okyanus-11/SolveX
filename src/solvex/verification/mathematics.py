@@ -265,7 +265,26 @@ class MathematicsVerifier:
         self, question: ParsedQuestion, solution: SolutionResult, context: SolveContext
     ) -> VerificationResult:
         variable_name = question.parameters.get("variable", "x")
-        point_text = question.parameters.get("point", "0")
+        point_text = question.parameters.get("point", "0").strip().lower()
+        if point_text in (
+            "infinity",
+            "+infinity",
+            "inf",
+            "+inf",
+            "∞",
+            "+∞",
+            "-infinity",
+            "-inf",
+            "-∞",
+        ):
+            return summarize_verification(
+                [],
+                method=None,
+                notes=[
+                    "The limit at infinity was evaluated symbolically; independent numeric "
+                    "sampling at infinity is not available."
+                ],
+            )
         try:
             point = evaluate(parse_expression(point_text), {})
         except (ValueError, ZeroDivisionError, TypeError, OverflowError):
