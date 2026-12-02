@@ -319,9 +319,8 @@ class SolutionPanel(QWidget):
         export_button.setCursor(Qt.CursorShape.PointingHandCursor)
         export_button.clicked.connect(lambda: self._export_pdf(outcome))
         top.addWidget(export_button, 0, Qt.AlignmentFlag.AlignRight)
-        if (
-            outcome.question.problem_type is ProblemType.EXPRESSION
-            and is_graphable(outcome.question.normalized_text)
+        if outcome.question.problem_type is ProblemType.EXPRESSION and is_graphable(
+            outcome.question.normalized_text
         ):
             graph_button = QPushButton("Plot function")
             graph_button.setObjectName("SecondaryButton")
