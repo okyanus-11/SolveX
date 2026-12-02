@@ -93,7 +93,9 @@ class MathematicsEngine(SolverEngine):
                 "Only real roots of polynomial equations are reported.",
                 "Linear systems of up to four equations and four unknowns.",
                 "Indefinite and definite integration over one variable, with finite bounds.",
-                "Two-sided limits at finite points when SymPy can evaluate both directions.",
+                "Two-sided limits at finite points and symbolic limits at infinity.",
+                "Numeric matrix operations are limited to matrices up to five rows and columns.",
+                "Complex expressions, matrix results, and limits at infinity lack independent verification.",
                 "The supported function list is limited to common elementary functions.",
             ],
         )
