@@ -39,7 +39,8 @@ Copy-Item "THIRD_PARTY_NOTICES.md" "dist\SOLVEX\THIRD_PARTY_NOTICES.md" -Force
 $version = & $python -c "from solvex import __version__; print(__version__)"
 if ($LASTEXITCODE -ne 0 -or -not $version) { throw "Could not read the package version." }
 
-$versionOutput = Join-Path $env:RUNNER_TEMP "solvex-packaged-version.txt"
+$tempRoot = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [System.IO.Path]::GetTempPath() }
+$versionOutput = Join-Path $tempRoot "solvex-packaged-version.txt"
 if (Test-Path $versionOutput) { Remove-Item -Force $versionOutput }
 & $exe --version-file $versionOutput
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $versionOutput)) {
