@@ -80,7 +80,7 @@ class FunctionPlotDialog(QDialog):
         layout.setSpacing(8)
         layout.addWidget(_PlotCanvas(expression, self), 1)
         note = QLabel(
-            "Offline numerical plot · x range −10 to 10 · y range −10 to 10. "
+            "Offline numerical plot · x range -10 to 10 · y range -10 to 10. "
             "Gaps mark undefined or out-of-range samples."
         )
         note.setWordWrap(True)
