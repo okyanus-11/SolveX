@@ -62,3 +62,11 @@ def test_subject_hint_is_preserved() -> None:
     question = QuestionParser().parse("2 + 2", subject_hint=Subject.MATHEMATICS)
     assert question.subject is Subject.MATHEMATICS
     assert question.confidence == 0.99
+
+
+def test_matrix_request_is_classified() -> None:
+    question = QuestionParser().parse("determinant of [[1,2],[3,4]]")
+    assert question.subject is Subject.MATHEMATICS
+    assert question.problem_type is ProblemType.MATRIX
+    assert question.parameters["operation"] == "determinant"
+    assert question.normalized_text == "[[1,2],[3,4]]"
