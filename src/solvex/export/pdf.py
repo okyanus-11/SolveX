@@ -68,6 +68,7 @@ pre {{ background: #f3f6f4; padding: 9px; white-space: pre-wrap; font-size: 10pt
 <h2>Verification details</h2>
 <ul>{checks}{verification_notes}</ul>
 {warnings}
-<p class="muted">Generated locally by SOLVEX. A verification status describes only the checks shown above.</p>
+<p class="muted">Generated locally by SOLVEX. A verification status describes only the checks shown
+above.</p>
 </body>
 </html>"""
