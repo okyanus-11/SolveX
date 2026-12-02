@@ -13,6 +13,7 @@ def build_solution_html(outcome: SolveOutcome) -> str:
     question = escape(outcome.question.raw_text)
     answer = escape(outcome.solution.final_answer.display)
     status = escape(outcome.solution.verification.status.label)
+    verification_method = escape(outcome.solution.verification.method or "No independent check ran")
     sections: list[str] = []
     for section in outcome.explanation.sections:
         parts = [f"<h2>{escape(section.title)}</h2>"]
@@ -26,6 +27,10 @@ def build_solution_html(outcome: SolveOutcome) -> str:
                 parts.append(f"<pre>{escape(step.expression)}</pre>")
         sections.append("\n".join(parts))
 
+    assumptions = "".join(
+        f"<li>{escape(item)}</li>" for item in outcome.solution.assumptions
+    )
+    sources = "".join(f"<li>{escape(item)}</li>" for item in outcome.solution.sources)
     warnings = ""
     if outcome.solution.warnings:
         warnings = (
@@ -63,10 +68,12 @@ pre {{ background: #f3f6f4; padding: 9px; white-space: pre-wrap; font-size: 10pt
 <h1>SOLVEX · Solution report</h1>
 <h2>Question</h2><p>{question}</p>
 <h2>Final answer</h2><div class="answer"><strong>{answer}</strong></div>
-<p class="muted">Verification: {status}</p>
+<p class="muted">Verification: {status} · {verification_method}</p>
 {"".join(sections)}
 <h2>Verification details</h2>
 <ul>{checks}{verification_notes}</ul>
+{"<h2>Assumptions</h2><ul>" + assumptions + "</ul>" if assumptions else ""}
+{"<h2>Sources</h2><ul>" + sources + "</ul>" if sources else ""}
 {warnings}
 <p class="muted">Generated locally by SOLVEX. A verification status describes only the checks shown
 above.</p>
