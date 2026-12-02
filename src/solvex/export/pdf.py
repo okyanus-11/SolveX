@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 from html import escape
+from pathlib import Path
+
+from PySide6.QtGui import QTextDocument
+from PySide6.QtPrintSupport import QPrinter
 
 from solvex.core.models import SolveOutcome
 
@@ -77,3 +81,17 @@ pre {{ background: #f3f6f4; padding: 9px; white-space: pre-wrap; font-size: 10pt
 above.</p>
 </body>
 </html>"""
+
+
+def write_solution_pdf(outcome: SolveOutcome, path: str | Path) -> None:
+    """Write a complete solution report to a local PDF file."""
+
+    output = Path(path)
+    printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+    printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
+    printer.setOutputFileName(str(output))
+    document = QTextDocument()
+    document.setHtml(build_solution_html(outcome))
+    document.print_(printer)
+    if not output.is_file() or output.stat().st_size == 0:
+        raise OSError("The PDF file was not created.")
