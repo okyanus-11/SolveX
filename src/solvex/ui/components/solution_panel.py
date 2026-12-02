@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import Qt, QThreadPool
 from PySide6.QtGui import QGuiApplication, QTextDocument
 from PySide6.QtPrintSupport import QPrinter
@@ -368,6 +370,9 @@ class SolutionPanel(QWidget):
             document = QTextDocument(self)
             document.setHtml(build_solution_html(outcome))
             document.print_(printer)
+            output = Path(path)
+            if not output.is_file() or output.stat().st_size == 0:
+                raise OSError("The PDF file was not created.")
         except Exception as exc:
             QMessageBox.warning(
                 self,
