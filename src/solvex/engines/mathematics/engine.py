@@ -721,7 +721,11 @@ class MathematicsEngine(SolverEngine):
             status=SolutionStatus.SUCCESS,
             answer=FinalAnswer(
                 display=display,
-                values=[sympy.sstr(result)],
+                values=(
+                    [sympy.sstr(value) for value in result]
+                    if isinstance(result, sympy.MatrixBase)
+                    else [sympy.sstr(result)]
+                ),
                 kind=kind,
             ),
             steps=steps,
