@@ -39,3 +39,21 @@ def test_unknown_reference_topic_is_explicit() -> None:
     services = build_services()
     outcome = solve(services, "Explain the history of imaginary kingdoms")
     assert outcome.solution.status is SolutionStatus.UNSUPPORTED
+
+
+def test_expanded_humanities_reference_packs() -> None:
+    services = build_services()
+    cases = (
+        ("Explain the Ottoman Empire", Subject.HISTORY, "Ottoman"),
+        ("What is an ecosystem?", Subject.BIOLOGY, "ecosystem"),
+        ("What causes earthquakes?", Subject.GEOGRAPHY, "Earthquake"),
+        ("Explain symbolism in literature", Subject.LITERATURE, "symbol"),
+        ("What was World War II?", Subject.HISTORY, "global conflict"),
+    )
+    for prompt, subject, expected in cases:
+        outcome = solve(services, prompt)
+        assert outcome.question.subject is subject
+        assert outcome.solution.status is SolutionStatus.SUCCESS
+        assert expected.lower() in outcome.solution.final_answer.display.lower()
+        assert outcome.solution.sources
+        assert outcome.solution.verification.status is VerificationStatus.UNVERIFIED
