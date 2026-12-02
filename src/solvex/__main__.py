@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 from collections.abc import Sequence
@@ -36,6 +37,11 @@ def _ocr_self_test() -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
+
+    version_output = os.environ.get("SOLVEX_VERSION_OUTPUT")
+    if version_output:
+        Path(version_output).write_text(f"SOLVEX {__version__}", encoding="utf-8")
+        return 0
 
     if "--version-file" in arguments:
         index = arguments.index("--version-file")
