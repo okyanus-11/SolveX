@@ -48,9 +48,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         index = arguments.index("--version-file")
         if index + 1 >= len(arguments):
             return 2
-        Path(arguments[index + 1]).write_text(
-            f"SOLVEX {__version__}", encoding="utf-8"
-        )
+        Path(arguments[index + 1]).write_text(f"SOLVEX {__version__}", encoding="utf-8")
         return 0
 
     if "--version" in arguments:
