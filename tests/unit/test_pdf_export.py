@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from PySide6.QtWidgets import QApplication
+
 from solvex.app.dependencies import build_services
-from solvex.export.pdf import build_solution_html
+from solvex.export.pdf import build_solution_html, write_solution_pdf
 
 
 def test_solution_report_contains_answer_working_and_verification() -> None:
@@ -28,3 +30,16 @@ def test_solution_report_escapes_user_text_and_includes_sources() -> None:
     assert "&lt;a href=x&gt;" in report
     assert "<script>" not in report
     assert "<img src=x>" not in report
+
+
+def test_writes_a_real_pdf_file(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    application = QApplication.instance() or QApplication([])
+    assert application is not None
+
+    outcome = build_services().question_service.solve("2 + 2")
+    output = tmp_path / "solution.pdf"
+    write_solution_pdf(outcome, output)
+
+    assert output.is_file()
+    assert output.read_bytes().startswith(b"%PDF")
