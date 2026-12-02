@@ -7,8 +7,8 @@ from PySide6.QtGui import QGuiApplication, QTextDocument
 from PySide6.QtPrintSupport import QPrinter
 from PySide6.QtWidgets import (
     QFileDialog,
-    QMessageBox,
     QFrame,
+    QMessageBox,
     QHBoxLayout,
     QLabel,
     QLayout,
