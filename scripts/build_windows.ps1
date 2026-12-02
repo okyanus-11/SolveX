@@ -17,6 +17,9 @@ if ($LASTEXITCODE -ne 0) { throw "Ruff formatting failed." }
 & $python -m ruff check .
 if ($LASTEXITCODE -ne 0) { throw "Ruff lint failed." }
 
+& $python -m mypy
+if ($LASTEXITCODE -ne 0) { throw "Mypy type-check failed." }
+
 & $python -m pytest -q
 if ($LASTEXITCODE -ne 0) { throw "Tests failed." }
 
@@ -32,6 +35,16 @@ if (-not (Test-Path $exe)) { throw "The packaged executable was not produced." }
 Copy-Item "README.md" "dist\SOLVEX\README.md" -Force
 Copy-Item "LICENSE" "dist\SOLVEX\LICENSE" -Force
 Copy-Item "THIRD_PARTY_NOTICES.md" "dist\SOLVEX\THIRD_PARTY_NOTICES.md" -Force
+
+$version = & $python -c "from solvex import __version__; print(__version__)"
+if ($LASTEXITCODE -ne 0 -or -not $version) { throw "Could not read the package version." }
+
+$packagedVersion = & $exe --version
+if ($LASTEXITCODE -ne 0) { throw "The packaged executable version check failed." }
+$expectedVersion = "SOLVEX $version"
+if ($packagedVersion.Trim() -ne $expectedVersion) {
+    throw "Packaged version mismatch. Expected '$expectedVersion', got '$packagedVersion'."
+}
 
 $previousPlatform = $env:QT_QPA_PLATFORM
 $env:QT_QPA_PLATFORM = "offscreen"
@@ -49,7 +62,6 @@ finally {
     $env:QT_QPA_PLATFORM = $previousPlatform
 }
 
-$version = & $python -c "from solvex import __version__; print(__version__)"
 $zip = Join-Path $root "dist\SOLVEX-$version-windows-x64.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
 Compress-Archive -Path "dist\SOLVEX" -DestinationPath $zip -CompressionLevel Optimal
