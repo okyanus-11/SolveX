@@ -39,3 +39,27 @@ jobs:
 
       - name: Run tests
         run: python -m pytest
+
+  windows-package:
+    name: Windows package, GUI smoke test, and OCR self-test
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: "pip"
+
+      - name: Build, test, smoke-test, and package
+        shell: pwsh
+        run: ./scripts/build_windows.ps1
+
+      - name: Upload portable package
+        uses: actions/upload-artifact@v5
+        with:
+          name: SOLVEX-windows-x64
+          path: dist/SOLVEX-*-windows-x64.zip*
+          if-no-files-found: error
