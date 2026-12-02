@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
 from solvex.ai.service import AIExplainer
 from solvex.core.models import (
     CheckOutcome,
