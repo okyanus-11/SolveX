@@ -14,6 +14,8 @@ a bundled OCR review step. The core works without an internet connection or a la
 
 > SOLVEX is not an AI model. It is an application built around specialized engines.
 
+> **Under development — document import:** Image/PDF upload and OCR are not yet working as intended. This feature is experimental and still under active development; results may be unreliable or the import may fail. Please review extracted text carefully before using it.
+
 ## What works in 1.1.0
 
 | Area | Status |
@@ -37,9 +39,9 @@ a bundled OCR review step. The core works without an internet connection or a la
 | Learn, Quick, Check, and Exam Prep modes | Working |
 | Local SQLite history with deletion and clear-all | Working |
 | Saved-solution Library | Working |
-| PNG, JPEG, WebP, BMP, and TIFF input | Working, with a mandatory text-review step |
-| PDF input (native text and scanned pages) | Working, up to 20 pages |
-| Offline English/Turkish printed-text OCR | Working through RapidOCR and ONNX Runtime |
+| PNG, JPEG, WebP, BMP, and TIFF input | Experimental; not yet working as intended |
+| PDF input (native text and scanned pages) | Experimental; not yet working as intended |
+| Offline English/Turkish printed-text OCR | Under development; recognition and import may be unreliable |
 | Local preferences and diagnostics | Working |
 | Optional OpenAI-compatible AI explanation | Working, disabled by default |
 | Curated biology, history, geography, literature references | Expanded finite topic list; not verified |
