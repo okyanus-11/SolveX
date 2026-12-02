@@ -301,8 +301,8 @@ class _Parser:
                 if self._peek().kind != "(":
                     raise self._error(f"The function {name} needs brackets, for example {name}(x).")
                 return self._parse_call(name)
-            if name in ("pi", "i"):
-                return self._node(ConstantNode(name))
+            if name in ("pi", "i", "I"):
+                return self._node(ConstantNode("i" if name == "I" else name))
             if len(name) != 1:
                 if self._peek().kind == "(":
                     raise self._error(
