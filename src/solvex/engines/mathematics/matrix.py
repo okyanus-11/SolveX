@@ -14,7 +14,7 @@ _MAX_MATRIX_DIMENSION = 5
 _MAX_MATRIX_TEXT = 500
 
 
-def parse_matrix(text: str) -> sympy.Matrix:
+def parse_matrix(text: str) -> sympy.MatrixBase:
     """Parse a bounded rectangular matrix without evaluating arbitrary Python."""
 
     if len(text) > _MAX_MATRIX_TEXT:
