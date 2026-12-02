@@ -27,6 +27,7 @@ from solvex.engines.base.results import (
     unsupported_result,
 )
 from solvex.engines.mathematics.expression import to_sympy
+from solvex.engines.mathematics.matrix import parse_matrix
 from solvex.engines.mathematics.parser import (
     Relation,
     parse_expression,
@@ -44,6 +45,11 @@ _LINEAR_DEGREE = 1
 
 def _format_expression(expression: sympy.Expr) -> str:
     return sympy.sstr(expression).replace("**", "^")
+
+
+def _format_matrix(matrix: sympy.MatrixBase) -> str:
+    rows = [", ".join(_format_expression(value) for value in matrix.row(i)) for i in range(matrix.rows)]
+    return "[" + "; ".join(f"[{row}]" for row in rows) + "]"
 
 
 def _decimal_note(expression: sympy.Expr) -> str | None:
@@ -75,6 +81,7 @@ class MathematicsEngine(SolverEngine):
                 ProblemType.DERIVATIVE,
                 ProblemType.INTEGRAL,
                 ProblemType.LIMIT,
+                ProblemType.MATRIX,
             ],
             offline=True,
             requires_ai=False,
@@ -114,6 +121,8 @@ class MathematicsEngine(SolverEngine):
                 result = self._solve_integral(question, context)
             elif question.problem_type is ProblemType.LIMIT:
                 result = self._solve_limit(question, context)
+            elif question.problem_type is ProblemType.MATRIX:
+                result = self._solve_matrix(question, context)
             elif question.problem_type is ProblemType.SYSTEM:
                 result = self._solve_system(question, context)
             elif question.problem_type is ProblemType.EQUATION:
@@ -642,6 +651,77 @@ class MathematicsEngine(SolverEngine):
             assumptions=[f"{variable_name} is treated as a real variable."],
             warnings=warnings,
             confidence=0.96,
+        )
+
+    def _solve_matrix(self, question: ParsedQuestion, context: SolveContext) -> SolutionResult:
+        operation = question.parameters.get("operation", "")
+        matrix = parse_matrix(question.normalized_text)
+        context.check_cancelled()
+
+        if operation in ("determinant", "trace", "inverse") and not matrix.is_square:
+            return failed_result(
+                question,
+                self.engine_id,
+                f"The {operation} requires a square matrix.",
+            )
+        if operation == "determinant":
+            result = sympy.simplify(matrix.det())
+            display = _format_expression(result)
+            kind = "matrix_scalar"
+            method = "Exact determinant calculation"
+        elif operation == "trace":
+            result = sympy.simplify(matrix.trace())
+            display = _format_expression(result)
+            kind = "matrix_scalar"
+            method = "Exact trace calculation"
+        elif operation == "inverse":
+            if sympy.simplify(matrix.det()) == 0:
+                return failed_result(
+                    question,
+                    self.engine_id,
+                    "This matrix is singular, so it does not have an inverse.",
+                )
+            result = matrix.inv().applyfunc(sympy.simplify)
+            display = _format_matrix(result)
+            kind = "matrix"
+            method = "Exact matrix inversion"
+        elif operation == "transpose":
+            result = matrix.T
+            display = _format_matrix(result)
+            kind = "matrix"
+            method = "Matrix transposition"
+        else:
+            return unsupported_result(
+                question,
+                self.engine_id,
+                "Supported matrix operations are determinant, trace, inverse, and transpose.",
+            )
+
+        context.check_cancelled()
+        steps = [
+            ExplanationStep(
+                title="Read the matrix",
+                detail=f"Input matrix with {matrix.rows} rows and {matrix.cols} columns.",
+                expression=_format_matrix(matrix),
+            ),
+            ExplanationStep(
+                title=f"Calculate the {operation}",
+                detail=method + ".",
+                expression=display,
+            ),
+        ]
+        return build_solution(
+            question,
+            self.engine_id,
+            status=SolutionStatus.SUCCESS,
+            answer=FinalAnswer(
+                display=display,
+                values=[sympy.sstr(result)],
+                kind=kind,
+            ),
+            steps=steps,
+            method=method,
+            confidence=0.98,
         )
 
     def _solve_system(self, question: ParsedQuestion, context: SolveContext) -> SolutionResult:
