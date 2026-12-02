@@ -349,12 +349,18 @@ PACKS: tuple[ReferenceEntry, ...] = (
         subject=Subject.BIOLOGY,
         title="Cell structure and organelles",
         triggers=("cell structure", "organelles", "mitochondria", "cell membrane"),
-        summary="Cells are the basic structural and functional units of living organisms. Eukaryotic cells contain membrane-bound organelles that carry out specialised tasks.",
+        summary=(
+            "Cells are the basic structural and functional units of living organisms. "
+            "Eukaryotic cells contain membrane-bound organelles that carry out specialised "
+            "tasks."
+        ),
         key_points=(
             "The cell membrane regulates movement of substances into and out of the cell.",
             "The nucleus stores most of the cell's DNA and helps regulate gene expression.",
             "Mitochondria produce much of the ATP used by eukaryotic cells.",
-            "Ribosomes build proteins; the endoplasmic reticulum and Golgi apparatus help process them.",
+            "Ribosomes build proteins; the endoplasmic reticulum and Golgi apparatus help "
+            "process them."
+        ),
         ),
         source="OpenStax Biology 2e, chapter 4 (CC BY 4.0).",
     ),
@@ -368,11 +374,16 @@ PACKS: tuple[ReferenceEntry, ...] = (
             "recessive allele",
             "allele",
         ),
-        summary="Mendelian genetics describes inheritance patterns in which traits are influenced by alleles passed from parents to offspring.",
+        summary=(
+            "Mendelian genetics describes inheritance patterns in which traits are "
+            "influenced by alleles passed from parents to offspring."
+        ),
         key_points=(
             "An organism inherits two alleles for many genes, one from each parent.",
             "A dominant allele can determine a phenotype when only one copy is present.",
-            "A Punnett square organises possible allele combinations; it predicts probabilities, not guarantees.",
+            "A Punnett square organises possible allele combinations; it predicts "
+            "probabilities, not guarantees."
+        ),
         ),
         source="OpenStax Biology 2e, chapter 12 (CC BY 4.0).",
     ),
@@ -380,11 +391,18 @@ PACKS: tuple[ReferenceEntry, ...] = (
         subject=Subject.BIOLOGY,
         title="Ecosystems and energy flow",
         triggers=("ecosystem", "food web", "trophic level", "energy pyramid"),
-        summary="An ecosystem includes organisms and the physical environment they interact with. Energy flows through food chains and food webs while matter is recycled.",
+        summary=(
+            "An ecosystem includes organisms and the physical environment they interact "
+            "with. Energy flows through food chains and food webs while matter is recycled."
+        ),
         key_points=(
             "Producers capture energy, usually from sunlight, and form the base of many food webs.",
-            "Consumers obtain energy by eating other organisms; decomposers break down organic matter.",
-            "Less usable energy is available at higher trophic levels because energy is lost between transfers.",
+            "Consumers obtain energy by eating other organisms; decomposers break down "
+            "organic matter."
+        ),
+            "Less usable energy is available at higher trophic levels because energy is "
+            "lost between transfers."
+        ),
         ),
         source="OpenStax Biology 2e, chapter 46 (CC BY 4.0).",
     ),
@@ -392,12 +410,20 @@ PACKS: tuple[ReferenceEntry, ...] = (
         subject=Subject.HISTORY,
         title="The Ottoman Empire",
         triggers=("ottoman empire", "ottomans", "ottoman state"),
-        summary="The Ottoman Empire was a long-lived state founded in Anatolia that expanded across Southeastern Europe, Western Asia, and North Africa, with Istanbul as its imperial capital.",
+        summary=(
+            "The Ottoman Empire was a long-lived state founded in Anatolia that expanded "
+            "across Southeastern Europe, Western Asia, and North Africa, with Istanbul as "
+            "its imperial capital."
+        ),
         key_points=(
-            "The empire developed from a frontier principality into a major multi-continental power.",
+            "The empire developed from a frontier principality into a major "
+            "multi-continental power."
+        ),
             "Mehmed II's conquest of Constantinople in 1453 made the city the Ottoman capital.",
             "Its institutions and society included diverse religious and linguistic communities.",
-            "The empire ended after the First World War; the Republic of Türkiye was established in 1923.",
+            "The empire ended after the First World War; the Republic of Türkiye was "
+            "established in 1923."
+        ),
         ),
         source="Encyclopaedia Britannica, 'Ottoman Empire' (accessed 2026).",
     ),
@@ -405,12 +431,20 @@ PACKS: tuple[ReferenceEntry, ...] = (
         subject=Subject.HISTORY,
         title="World War II",
         triggers=("world war ii", "second world war", "wwii"),
-        summary="World War II was a global conflict from 1939 to 1945 involving the Axis powers and the Allied powers, reshaping international politics and leading to the creation of the United Nations.",
+        summary=(
+            "World War II was a global conflict from 1939 to 1945 involving the Axis powers "
+            "and the Allied powers, reshaping international politics and leading to the "
+            "creation of the United Nations."
+        ),
         key_points=(
             "Germany's invasion of Poland in September 1939 began the war in Europe.",
             "The conflict expanded across Europe, North Africa, Asia, and the Pacific.",
-            "The Holocaust was the systematic genocide of six million European Jews by Nazi Germany and its collaborators.",
-            "The war ended in 1945 and accelerated the emergence of the United States and Soviet Union as superpowers.",
+            "The Holocaust was the systematic genocide of six million European Jews by Nazi "
+            "Germany and its collaborators."
+        ),
+            "The war ended in 1945 and accelerated the emergence of the United States and "
+            "Soviet Union as superpowers."
+        ),
         ),
         source="Encyclopaedia Britannica, 'World War II' (accessed 2026).",
     ),
@@ -418,11 +452,17 @@ PACKS: tuple[ReferenceEntry, ...] = (
         subject=Subject.HISTORY,
         title="The Renaissance",
         triggers=("renaissance", "renaissance humanism", "renaissance art"),
-        summary="The Renaissance was a period of renewed interest in classical learning and major developments in art, literature, science, and political thought, beginning in Italy and spreading across Europe.",
+        summary=(
+            "The Renaissance was a period of renewed interest in classical learning and "
+            "major developments in art, literature, science, and political thought, "
+            "beginning in Italy and spreading across Europe."
+        ),
         key_points=(
             "Humanism emphasised the study of classical texts and human potential.",
             "Patronage from courts, churches, and wealthy families supported artists and scholars.",
-            "Developments in perspective, printing, and scientific inquiry changed European culture.",
+            "Developments in perspective, printing, and scientific inquiry changed European "
+            "culture."
+        ),
         ),
         source="Encyclopaedia Britannica, 'Renaissance' (accessed 2026).",
     ),
@@ -430,19 +470,32 @@ PACKS: tuple[ReferenceEntry, ...] = (
         subject=Subject.GEOGRAPHY,
         title="Earthquakes and volcanoes",
         triggers=("earthquake", "volcano", "seismic waves", "magma"),
-        summary="Earthquakes occur when stress is released along faults, while volcanoes form where magma reaches the surface. Both are strongly associated with tectonic processes.",
+        summary=(
+            "Earthquakes occur when stress is released along faults, while volcanoes form "
+            "where magma reaches the surface. Both are strongly associated with tectonic "
+            "processes."
+        ),
         key_points=(
             "Earthquake waves travel through Earth and are recorded by seismometers.",
             "Many earthquakes and volcanoes occur near plate boundaries.",
-            "Volcanic activity can create new landforms but also presents hazards to nearby communities.",
+            "Volcanic activity can create new landforms but also presents hazards to nearby "
+            "communities."
         ),
-        source="United States Geological Survey (USGS), Earthquake and Volcano Hazards Program (public domain).",
+        ),
+        source=(
+            "United States Geological Survey (USGS), Earthquake and Volcano Hazards Program "
+            "(public domain)."
+        ),
     ),
     ReferenceEntry(
         subject=Subject.GEOGRAPHY,
         title="Rivers and drainage basins",
         triggers=("river system", "drainage basin", "watershed", "tributary"),
-        summary="A drainage basin is the area of land from which water drains into a river system. Tributaries join the main river, which carries water toward a lake, sea, or ocean.",
+        summary=(
+            "A drainage basin is the area of land from which water drains into a river "
+            "system. Tributaries join the main river, which carries water toward a lake, "
+            "sea, or ocean."
+        ),
         key_points=(
             "A watershed boundary separates neighbouring drainage basins.",
             "Tributaries increase the volume of water flowing through the main channel.",
@@ -454,12 +507,23 @@ PACKS: tuple[ReferenceEntry, ...] = (
         subject=Subject.LITERATURE,
         title="Symbolism and literary devices",
         triggers=("symbolism", "dramatic irony", "personification", "alliteration"),
-        summary="Literary devices shape how readers interpret a text. Symbolism gives an object or image meaning beyond itself, while irony creates a contrast between appearance and reality.",
+        summary=(
+            "Literary devices shape how readers interpret a text. Symbolism gives an object "
+            "or image meaning beyond itself, while irony creates a contrast between "
+            "appearance and reality."
+        ),
         key_points=(
             "A symbol can represent an abstract idea, theme, or conflict.",
-            "Dramatic irony occurs when readers know something important that a character does not.",
-            "Personification gives human qualities to non-human things; alliteration repeats initial consonant sounds.",
+            "Dramatic irony occurs when readers know something important that a character "
+            "does not."
         ),
-        source="Purdue Online Writing Lab, literary terms and figures of speech resources (accessed 2026).",
+            "Personification gives human qualities to non-human things; alliteration "
+            "repeats initial consonant sounds."
+        ),
+        ),
+        source=(
+            "Purdue Online Writing Lab, literary terms and figures of speech resources "
+            "(accessed 2026)."
+        ),
     ),
 )
