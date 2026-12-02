@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   checks:
-    name: Format, lint, and test
+    name: Format, lint, type-check, and test
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -33,6 +33,9 @@ jobs:
 
       - name: Lint
         run: python -m ruff check .
+
+      - name: Type-check
+        run: python -m mypy
 
       - name: Run tests
         run: python -m pytest
