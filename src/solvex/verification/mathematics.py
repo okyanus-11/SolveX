@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import math
+from fractions import Fraction
 from collections.abc import Sequence
 
 import sympy
@@ -26,6 +27,7 @@ from solvex.engines.mathematics.expression import (
     free_symbols,
     to_sympy,
 )
+from solvex.engines.mathematics.matrix import parse_matrix
 from solvex.engines.mathematics.parser import (
     Relation,
     parse_expression,
@@ -42,6 +44,65 @@ _NUMERIC_TOLERANCE = 1e-7
 _DERIVATIVE_TOLERANCE = 5e-4
 
 
+def _fraction_matrix(matrix: sympy.MatrixBase) -> list[list[Fraction]] | None:
+    if any(not value.is_Rational for value in matrix):
+        return None
+    return [
+        [Fraction(int(matrix[row, col].p), int(matrix[row, col].q)) for col in range(matrix.cols)]
+        for row in range(matrix.rows)
+    ]
+
+
+def _fraction_determinant(values: list[list[Fraction]]) -> Fraction:
+    work = [row[:] for row in values]
+    size = len(work)
+    determinant = Fraction(1)
+    sign = 1
+    for column in range(size):
+        pivot = next((row for row in range(column, size) if work[row][column]), None)
+        if pivot is None:
+            return Fraction(0)
+        if pivot != column:
+            work[column], work[pivot] = work[pivot], work[column]
+            sign *= -1
+        pivot_value = work[column][column]
+        determinant *= pivot_value
+        for row in range(column + 1, size):
+            factor = work[row][column] / pivot_value
+            for index in range(column + 1, size):
+                work[row][index] -= factor * work[column][index]
+    return determinant * sign
+
+
+def _fraction_inverse(values: list[list[Fraction]]) -> list[list[Fraction]] | None:
+    size = len(values)
+    work = [
+        row[:] + [Fraction(int(row_index == col)) for col in range(size)]
+        for row_index, row in enumerate(values)
+    ]
+    for column in range(size):
+        pivot = next((row for row in range(column, size) if work[row][column]), None)
+        if pivot is None:
+            return None
+        if pivot != column:
+            work[column], work[pivot] = work[pivot], work[column]
+        divisor = work[column][column]
+        work[column] = [value / divisor for value in work[column]]
+        for row in range(size):
+            if row == column:
+                continue
+            factor = work[row][column]
+            work[row] = [
+                current - factor * pivot_value
+                for current, pivot_value in zip(work[row], work[column], strict=True)
+            ]
+    return [row[size:] for row in work]
+
+
+def _flatten(values: list[list[Fraction]]) -> list[Fraction]:
+    return [value for row in values for value in row]
+
+
 class MathematicsVerifier:
     """Check results without reusing the solving code path."""
 
@@ -50,6 +111,8 @@ class MathematicsVerifier:
     ) -> VerificationResult:
         context.check_cancelled()
         try:
+            if question.problem_type is ProblemType.MATRIX:
+                return self._verify_matrix(question, solution, context)
             if question.problem_type is ProblemType.SYSTEM:
                 return self._verify_system(question, solution, context)
             if question.problem_type is ProblemType.INTEGRAL:
@@ -357,6 +420,68 @@ class MathematicsVerifier:
             return summarize_verification(
                 [], method=None, notes=["The limit could not be sampled independently."]
             )
+
+    def _verify_matrix(
+        self, question: ParsedQuestion, solution: SolutionResult, context: SolveContext
+    ) -> VerificationResult:
+        matrix = parse_matrix(question.normalized_text)
+        values = _fraction_matrix(matrix)
+        if values is None:
+            return summarize_verification(
+                [],
+                method=None,
+                notes=[
+                    "The independent matrix verifier currently supports rational entries only."
+                ],
+            )
+
+        operation = question.parameters.get("operation", "")
+        proposed_text = solution.final_answer.values
+        try:
+            proposed = [Fraction(value) for value in proposed_text]
+        except (ValueError, ZeroDivisionError):
+            return summarize_verification(
+                [],
+                method=None,
+                notes=["The proposed matrix answer could not be read as exact rational values."],
+            )
+
+        if operation == "determinant":
+            expected = [_fraction_determinant(values)]
+        elif operation == "trace":
+            expected = [sum((values[index][index] for index in range(len(values))), Fraction(0))]
+        elif operation == "transpose":
+            expected = _flatten([list(column) for column in zip(*values, strict=True)])
+        elif operation == "inverse":
+            inverse = _fraction_inverse(values)
+            if inverse is None:
+                return summarize_verification(
+                    [],
+                    method=None,
+                    notes=["The input matrix is singular, so an inverse cannot be verified."],
+                )
+            expected = _flatten(inverse)
+        else:
+            return summarize_verification(
+                [],
+                method=None,
+                notes=["No independent verifier exists for this matrix operation."],
+            )
+
+        passed = proposed == expected
+        check = VerificationCheck(
+            name=f"Independently verify matrix {operation}",
+            outcome=CheckOutcome.PASS if passed else CheckOutcome.FAIL,
+            detail=(
+                "Exact rational arithmetic using fraction-based elimination."
+                if passed
+                else "The proposed result does not match the independently computed matrix result."
+            ),
+        )
+        return summarize_verification(
+            [check],
+            method="Independent fraction-based matrix arithmetic",
+        )
 
     def _verify_system(
         self, question: ParsedQuestion, solution: SolutionResult, context: SolveContext
