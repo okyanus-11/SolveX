@@ -42,7 +42,7 @@ _SYMPY_FUNCTIONS: dict[str, Callable[[sympy.Expr], sympy.Expr]] = {
 }
 
 _CONSTANTS = {"pi": math.pi, "E": math.e}
-_SYMPY_CONSTANTS = {"pi": sympy.pi, "E": sympy.E}
+_SYMPY_CONSTANTS = {"pi": sympy.pi, "E": sympy.E, "i": sympy.I}
 
 
 @dataclass(frozen=True, slots=True)
