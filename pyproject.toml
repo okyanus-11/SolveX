@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "solvex"
-version = "1.0.2"
+version = "1.1.0"
 description = "Offline-first educational desktop application that solves, verifies, and explains academic problems."
 readme = "README.md"
 license = "AGPL-3.0-only"

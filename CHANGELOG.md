@@ -3,6 +3,32 @@
 All notable changes to SOLVEX are documented in this file. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-02
+
+### Added
+
+- Exact complex-number expression arithmetic using the imaginary unit `i`.
+- Bounded exact matrix determinant, inverse, transpose, and trace operations for numeric
+  matrices up to 5×5.
+- Symbolic limits at positive and negative infinity, including divergent results.
+- Offline function plotting for real single-variable expressions in `x`.
+- Offline PDF solution reports with escaped question text, working, verification details,
+  and warnings.
+- Expanded source-attributed reference packs across biology, history, geography, and
+  literature.
+- Explicit mypy checks in CI and packaged executable version validation in the Windows
+  release build.
+
+### Changed
+
+- Documentation and capability descriptions now distinguish solved results from results
+  that cannot be independently verified.
+
+### Limitations
+
+- Matrix, complex-expression, and infinite-limit results do not yet have independent
+  verifiers. Function plotting is limited to a fixed `x`/`y` range of -10 to 10.
+
 ## [1.0.2] - 2026-12-01
 
 ### Changed

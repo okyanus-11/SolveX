@@ -4,20 +4,21 @@ SOLVEX processes untrusted user input and is designed to run fully offline.
 
 ## Reporting
 
-The 1.0.x release is published on GitHub. Report vulnerabilities privately through
+The 1.x release is published on GitHub. Report vulnerabilities privately through
 GitHub Security Advisories if available. Do not open a public issue containing a working
 exploit or sensitive user data. A dedicated security contact may be added in a later
 release; until then, use the repository's GitHub Security Advisory channel.
 
-## Current security posture (1.0.2)
+## Current security posture (1.1.0)
 
 - The mathematics parser is a restricted tokenizer and recursive-descent parser. It
   produces an internal syntax tree and does not use Python `eval`, `exec`, or SymPy's
   `parse_expr`.
-- Supported syntax is limited to numbers, single-letter variables, `pi`, arithmetic
-  operators, brackets, equality, and a short function allowlist.
-- Input length, nesting depth, node count, numeric literal length, and constant exponents
-  are bounded.
+- Supported syntax includes numbers, single-letter variables, `pi`, the imaginary unit
+  `i`, arithmetic operators, brackets, equality, bounded numeric matrix literals, and a
+  short function allowlist.
+- Input length, nesting depth, node count, numeric literal length, constant exponents,
+  matrix dimensions, and graph sample counts are bounded.
 - Unknown names, function calls, attribute access, and unsupported characters are
   rejected before symbolic computation.
 - Document input is local only. Images are limited to 25 MB and 40 megapixels; PDFs to
@@ -36,6 +37,9 @@ release; until then, use the repository's GitHub Security Advisory channel.
   only for loopback development servers.
 - Preferences and history are stored locally. Logs are written locally and contain
   diagnostic messages, not question text by default.
+- Function plotting uses the restricted expression parser and a fixed maximum sample
+  count; it does not evaluate user-provided Python code.
+- PDF reports are generated locally from escaped text; they do not load remote resources.
 
 ## Not yet present
 

@@ -6,15 +6,15 @@ SOLVEX is an offline-first educational desktop application. It combines determin
 solving engines, independent verification, and clear explanations instead of wrapping a
 language model around a text box.
 
-This repository contains the **1.0.2** release. It solves typed
-mathematics, statistics, chemistry, physics, and computer-science questions, verifies
-answers independently where a verifier exists, stores history locally, and can read
-printed image or PDF worksheets through a bundled OCR review step. The core works without
-an internet connection or a language model.
+This repository contains the **1.1.0** release. It solves typed mathematics, statistics,
+chemistry, physics, and computer-science questions; adds exact complex expressions,
+small-matrix operations, symbolic limits at infinity, offline function plotting, and PDF
+solution reports; stores history locally; and reads printed image or PDF worksheets through
+a bundled OCR review step. The core works without an internet connection or a language model.
 
 > SOLVEX is not an AI model. It is an application built around specialized engines.
 
-## What works in 1.0.2
+## What works in 1.1.0
 
 | Area | Status |
 |---|---|
@@ -24,7 +24,11 @@ an internet connection or a language model.
 | Linear and quadratic equations | Working |
 | Cubic and quartic polynomials (real roots) | Working |
 | Linear systems (up to four unknowns) | Working |
-| Symbolic differentiation, integration, and two-sided limits | Working |
+| Exact complex-number expression arithmetic (`i`) | Working; independent verification unavailable |
+| Matrix determinant, inverse, transpose, and trace | Working for numeric matrices up to 5×5; not independently verified |
+| Offline function plotting | Working for single-variable real functions of `x` |
+| Offline PDF solution export | Working |
+| Symbolic differentiation, integration, and finite/infinite limits | Working; infinity is not independently verified |
 | Descriptive statistics and simple probability | Working |
 | Molar mass, equation balancing, gram/mole conversion | Working |
 | Constrained kinematics and mechanics quantities | Working |
@@ -38,7 +42,7 @@ an internet connection or a language model.
 | Offline English/Turkish printed-text OCR | Working through RapidOCR and ONNX Runtime |
 | Local preferences and diagnostics | Working |
 | Optional OpenAI-compatible AI explanation | Working, disabled by default |
-| Curated biology, history, geography, literature references | Working for a finite topic list, not verified |
+| Curated biology, history, geography, literature references | Expanded finite topic list; not verified |
 | Windows portable package | Working, unsigned |
 
 Supported typed examples:
@@ -53,6 +57,12 @@ x^3 - 6x^2 + 11x - 6 = 0
 integral of x^2 dx
 integral from 0 to 2 of x^2 dx
 limit of (sin(x))/x as x -> 0
+limit of (2x^2 + 3)/(x^2 + 1) as x -> infinity
+3 + 2i
+determinant of [[1,2],[3,4]]
+inverse of [[1,2],[3,4]]
+transpose of [[1,2,3],[4,5,6]]
+trace of [[1,2],[3,4]]
 mean of 2, 4, 6
 balance H2 + O2 -> H2O
 molar mass of Ca(OH)2
@@ -106,6 +116,10 @@ PySide6 solution display  ->  local SQLite history
   differences, and simplified expressions are evaluated numerically at sample points.
 - The **explanation builder** turns the actual solution and verification records into
   Learn or Quick output. It does not invent calculations.
+- The **plotter** samples supported one-variable expressions locally and draws a bounded
+  graph; undefined and out-of-range samples are shown as gaps.
+- **PDF export** builds a self-contained escaped report from the question, answer,
+  explanation, verification details, and warnings.
 - **Check mode** compares only the final answer with the solved result; **Exam Prep**
   generates practice questions in the solver's supported syntax and checks each answer.
 - The **history repository** stores completed outcomes in SQLite. Questions, answers, and
@@ -129,15 +143,15 @@ verification status and every check that was run.
 
 ### Windows portable release
 
-Download `SOLVEX-1.0.2-windows-x64.zip` and its `.sha256` file from the GitHub Releases
+Download `SOLVEX-1.1.0-windows-x64.zip` and its `.sha256` file from the GitHub Releases
 page, verify the checksum, extract the folder, and run `SOLVEX\SOLVEX.exe`. The package is
 self-contained: Python, Qt, SymPy, PyMuPDF, RapidOCR, and the OCR models are included. It
 is not code-signed, so Windows SmartScreen may show a warning for a newly downloaded
 unsigned executable.
 
 ```powershell
-Get-FileHash .\SOLVEX-1.0.2-windows-x64.zip -Algorithm SHA256
-Expand-Archive .\SOLVEX-1.0.2-windows-x64.zip -DestinationPath .
+Get-FileHash .\SOLVEX-1.1.0-windows-x64.zip -Algorithm SHA256
+Expand-Archive .\SOLVEX-1.1.0-windows-x64.zip -DestinationPath .
 .\SOLVEX\SOLVEX.exe
 ```
 
@@ -191,6 +205,8 @@ src/solvex/
   database/       SQLite migrations and repositories
   documents/      bounded PDF extraction and offline OCR
   engines/        solver engines and the base engine contract
+  plotting.py     bounded offline function sampling
+  export/         escaped PDF report generation
   verification/   independent checks and verification records
   explanation/    Learn and Quick output building
   services/       application-facing question service
@@ -236,9 +252,11 @@ See [SECURITY.md](SECURITY.md) for reporting and current limitations.
 
 ## Testing
 
-The test suite covers the mathematical parser, engine classification and solving,
-verification failure detection, the orchestrator workflow, parser safety, SQLite history
-and deletion, native PDF extraction, scanned-page OCR, and image recognition. OCR tests
+The test suite covers the mathematical parser, complex expressions, matrix operations,
+finite and infinite limits, offline graph sampling, PDF report generation, engine
+classification and solving, verification failure detection, the orchestrator workflow,
+parser safety, SQLite history and deletion, native PDF extraction, scanned-page OCR, and
+image recognition. OCR tests
 are skipped when the optional OCR group is not installed. Run:
 
 ```powershell
@@ -248,14 +266,16 @@ python -m pytest
 Tests are deterministic and do not require a display. The release build additionally runs
 offscreen GUI and OCR self-tests against the packaged executable.
 
-## Roadmap
+## Next milestones
 
-The next milestones, in order:
+The first-version core is implemented. Follow-on work can focus on:
 
-1. Expand mathematics with matrix tools and complex-number arithmetic.
-2. Expand the reviewed humanities reference packs and add more source exercises.
+1. Broader natural-language interpretation for humanities and physics word problems.
+2. Advanced geometry and differential equations, plus interactive graph controls.
+3. Full Turkish interface localization.
+4. A signed installer and automatic updater, after separate threat modelling and tests.
 
-Features are advertised only after they have an implementation and tests.
+These are follow-on milestones, not features advertised as present in 1.1.0.
 
 ## Known limitations
 
@@ -264,19 +284,28 @@ Features are advertised only after they have an implementation and tests.
   roots are not reported.
 - Linear systems are limited to four equations and four unknowns. Nonlinear systems and
   parameterized solution families are not displayed.
-- Integration is limited to one variable and finite definite bounds. Limits at infinity
-  and matrix operations are not implemented yet.
+- Integration is limited to one variable and finite definite bounds. Limits at positive
+  and negative infinity are evaluated symbolically, but do not have independent numeric
+  verification. Matrix operations are limited to numeric matrices up to 5×5 and are not
+  independently verified.
+- Complex-number arithmetic is supported in expressions containing `i`; complex
+  polynomial roots are still not reported, and complex expressions lack an independent
+  numeric verifier.
+- Function graphing supports real expressions in `x` over a fixed -10 to 10 view; it has
+  no pan/zoom controls and marks undefined or out-of-range samples as gaps.
 - Function support is limited to `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sqrt`,
   `exp`, `log`, `ln`, and `abs`.
 - Physics uses a constrained given/target syntax, not free-form word-problem parsing.
-- Biology, history, geography, and literature use a small curated reference pack. They
-  answer only listed introductory topics, and those answers are not computed or
-  independently verified; the cited source is shown.
+- Biology, history, geography, and literature use an expanded but still finite curated
+  reference pack. They answer only listed introductory topics, and those answers are not
+  computed or independently verified; the cited source is shown.
 - Turkish and English interface strings are not localized yet.
 - OCR is printed-text recognition, not handwriting recognition. The review step is
   mandatory.
 - Verification is independent of the solving path but still has limits; the interface
-  reports when a check cannot run.
+  reports when a check cannot run. Matrix operations, complex expressions, and limits at
+  infinity currently report that independent verification is unavailable.
+- PDF reports are generated locally from the solution and verification records.
 - AI explanation is optional and disabled by default. It is not used for solving or
   verification, and its text is labelled as not verified. A model server or API endpoint
   is required.

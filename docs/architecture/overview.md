@@ -1,10 +1,10 @@
 # SOLVEX architecture overview
 
-Status: implementation 1.0.2
+Status: implementation 1.1.0
 
 SOLVEX is a modular monolith. The desktop process contains clearly separated layers, and
-each solving engine is independently testable. No remote services are involved in the
-current build.
+each solving engine is independently testable. The default workflow is local; the
+optional AI explanation feature can contact only the explicitly configured endpoint.
 
 ## Layers
 
@@ -15,7 +15,7 @@ PySide6 views
 QuestionService -> QuestionParser -> ParsedQuestion
     |
 Orchestrator
-    |-- EngineRegistry -> Mathematics, Statistics, Chemistry, Physics, CS engines
+    |-- EngineRegistry -> Mathematics, Statistics, Chemistry, Physics, CS, reference engines
     |-- VerificationService -> subject verifier
     |-- ExplanationBuilder -> Explanation
     |
@@ -27,8 +27,8 @@ HistoryRepository -> SQLite (history and Library)
 ### Presentation
 
 `solvex.ui` owns windows, navigation, input, progress, cancellation, and result
-rendering. It contains no solving logic. Solvers and document extraction run through
-`QRunnable` workers so the event loop is never blocked.
+rendering, offline function plots, and PDF report export. It contains no solving logic.
+Solvers and document extraction run through `QRunnable` workers so the event loop is never blocked.
 
 ### Application service
 
@@ -80,7 +80,8 @@ Every engine implements `SolverEngine`:
 
 The mathematics engine handles arithmetic, simplification, single-variable polynomial
 equations up to degree four, linear systems, differentiation, integration, and
-two-sided limits at finite points. Statistics covers
+two-sided limits at finite points and symbolic limits at infinity; exact matrix
+operations; and complex-number expressions. Statistics covers
 descriptive statistics and simple probability. Chemistry covers formula parsing, molar
 mass, balancing, and gram/mole conversion. Physics uses a constrained given/target
 syntax with SI conversion. Computer science covers base conversion and a bounded
@@ -144,7 +145,7 @@ method, assumptions, warnings, verification, confidence, sources, and processing
 recursive-descent parser. It supports:
 
 - numbers, decimal literals, exact `Fraction` values;
-- single-letter variables and `pi`;
+- single-letter variables, `pi`, and the imaginary unit `i`;
 - `+ - * / ^`, brackets, implicit multiplication such as `2x` and `3(x + 1)`;
 - functions `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sqrt`, `exp`, `log`, `ln`,
   `abs`;
@@ -168,5 +169,6 @@ and a single OCR call.
 ## Deliberate omissions
 
 The repository does not create empty packages for unimplemented subjects. Modules appear
-when their functionality and tests exist. Additional engines, AI, Check and Exam Prep,
-and packaging will be added behind their existing contracts as their milestones begin.
+when their functionality and tests exist. Advanced geometry, differential equations,
+interactive graph controls, broader natural-language humanities analysis, Turkish UI
+localization, and a signed installer/updater remain follow-on work.
