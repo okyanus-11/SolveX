@@ -460,7 +460,7 @@ PACKS: tuple[ReferenceEntry, ...] = (
     ReferenceEntry(
         subject=Subject.GEOGRAPHY,
         title="Earthquakes and volcanoes",
-        triggers=("earthquake", "volcano", "seismic waves", "magma"),
+        triggers=("earthquake", "earthquakes", "volcano", "seismic waves", "magma"),
         summary=(
             "Earthquakes occur when stress is released along faults, while volcanoes form "
             "where magma reaches the surface. Both are strongly associated with tectonic "
