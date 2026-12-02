@@ -155,3 +155,29 @@ def test_imaginary_unit_simplifies_exactly(services) -> None:
     solution = outcome.solution
     assert solution.status is SolutionStatus.SUCCESS
     assert solution.final_answer.display == "-1"
+
+
+def test_matrix_determinant(services) -> None:
+    solution = solve(services, "determinant of [[1,2],[3,4]]").solution
+    assert solution.status is SolutionStatus.SUCCESS
+    assert solution.final_answer.display == "-2"
+    assert solution.final_answer.kind == "matrix_scalar"
+    assert solution.verification.status is VerificationStatus.UNSUPPORTED
+
+
+def test_matrix_inverse(services) -> None:
+    solution = solve(services, "inverse of [[1,2],[3,4]]").solution
+    assert solution.status is SolutionStatus.SUCCESS
+    assert solution.final_answer.display == "[[-2, 1]; [3/2, -1/2]]"
+
+
+def test_matrix_transpose(services) -> None:
+    solution = solve(services, "transpose of [[1,2,3],[4,5,6]]").solution
+    assert solution.status is SolutionStatus.SUCCESS
+    assert solution.final_answer.display == "[[1, 4]; [2, 5]; [3, 6]]"
+
+
+def test_matrix_trace(services) -> None:
+    solution = solve(services, "trace of [[1,2],[3,4]]").solution
+    assert solution.status is SolutionStatus.SUCCESS
+    assert solution.final_answer.display == "5"
