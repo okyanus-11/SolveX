@@ -7,14 +7,7 @@ import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
-from PySide6.QtCore import QTimer
-
 from solvex import __version__
-from solvex.app.application import create_application
-from solvex.app.dependencies import build_services
-from solvex.core.configuration import app_data_dir
-from solvex.logging_setup import configure_logging
-from solvex.ui.main_window import MainWindow
 
 
 def _ocr_self_test() -> int:
@@ -56,9 +49,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"SOLVEX {__version__}")
         return 0
 
+    from solvex.logging_setup import configure_logging
+
     configure_logging()
     if "--ocr-self-test" in arguments:
         return _ocr_self_test()
+
+    from PySide6.QtCore import QTimer
+
+    from solvex.app.application import create_application
+    from solvex.app.dependencies import build_services
+    from solvex.core.configuration import app_data_dir
+    from solvex.ui.main_window import MainWindow
 
     app = create_application()
     database_path = app_data_dir() / "solvex.sqlite3"
