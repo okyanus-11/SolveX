@@ -48,10 +48,7 @@ def _format_expression(expression: sympy.Expr) -> str:
 
 
 def _format_matrix(matrix: sympy.MatrixBase) -> str:
-    rows = [
-        ", ".join(_format_expression(value) for value in matrix.row(i))
-        for i in range(matrix.rows)
-    ]
+    rows = [", ".join(_format_expression(value) for value in matrix.row(i)) for i in range(matrix.rows)]
     return "[" + "; ".join(f"[{row}]" for row in rows) + "]"
 
 
