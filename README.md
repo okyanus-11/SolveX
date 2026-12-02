@@ -25,7 +25,7 @@ a bundled OCR review step. The core works without an internet connection or a la
 | Cubic and quartic polynomials (real roots) | Working |
 | Linear systems (up to four unknowns) | Working |
 | Exact complex-number expression arithmetic (`i`) | Working; independent verification unavailable |
-| Matrix determinant, inverse, transpose, and trace | Working for numeric matrices up to 5×5; not independently verified |
+| Matrix determinant, inverse, transpose, and trace | Working up to 5×5; rational entries independently verified |
 | Offline function plotting | Working for single-variable real functions of `x` |
 | Offline PDF solution export | Working |
 | Symbolic differentiation, integration, and finite/infinite limits | Working; infinity is not independently verified |
@@ -285,8 +285,8 @@ These are follow-on milestones, not features advertised as present in 1.1.0.
   parameterized solution families are not displayed.
 - Integration is limited to one variable and finite definite bounds. Limits at positive
   and negative infinity are evaluated symbolically, but do not have independent numeric
-  verification. Matrix operations are limited to numeric matrices up to 5×5 and are not
-  independently verified.
+  verification. Matrix operations are limited to numeric matrices up to 5×5; the
+  independent verifier currently checks rational entries only.
 - Complex-number arithmetic is supported in expressions containing `i`; complex
   polynomial roots are still not reported, and complex expressions lack an independent
   numeric verifier.
