@@ -55,6 +55,10 @@ _LIMIT = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 _DIFFERENTIAL_SUFFIX = re.compile(r"\s*d([a-zA-Z])\s*$", re.IGNORECASE)
+_MATRIX_REQUEST = re.compile(
+    r"^(?P<operation>determinant|det|inverse|transpose|trace)\s+(?:of\s+)?(?P<body>\[\[.*\]\])$",
+    re.IGNORECASE | re.DOTALL,
+)
 
 _ALLOWED_MATH_CHARACTERS = re.compile(r"^[0-9A-Za-z\s+\-*/^().=;π²³⁴⁵⁶⁷⁸⁹⁰¹]+$")
 
@@ -168,6 +172,7 @@ class QuestionParser:
             ProblemType.DERIVATIVE,
             ProblemType.INTEGRAL,
             ProblemType.LIMIT,
+            ProblemType.MATRIX,
         ):
             subject = Subject.MATHEMATICS
             confidence = 0.96
@@ -229,6 +234,18 @@ class QuestionParser:
                     break
 
         working = self._strip_trailing_punctuation(working)
+        matrix_match = _MATRIX_REQUEST.match(working)
+        if matrix_match:
+            operation = matrix_match.group("operation").lower()
+            if operation == "det":
+                operation = "determinant"
+            return (
+                matrix_match.group("body"),
+                ProblemType.MATRIX,
+                "Matrices",
+                None,
+                {"operation": operation},
+            )
         special = self._interpret_calculus(working)
         if special is not None:
             return special
