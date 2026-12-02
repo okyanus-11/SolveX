@@ -1084,37 +1084,41 @@ class MathematicsEngine(SolverEngine):
                 self.engine_id,
                 "Limits with more than one variable are not supported yet.",
             )
-        point_text = question.parameters.get("point", "0")
-        try:
-            point = to_sympy(parse_expression(point_text))
-        except QuestionParseError as exc:
-            return failed_result(question, self.engine_id, str(exc))
+        point_text = question.parameters.get("point", "0").strip().lower()
+        if point_text in ("infinity", "+infinity", "inf", "+inf", "∞", "+∞"):
+            point = sympy.oo
+        elif point_text in ("-infinity", "-inf", "-∞"):
+            point = -sympy.oo
+        else:
+            try:
+                point = to_sympy(parse_expression(point_text))
+            except QuestionParseError as exc:
+                return failed_result(question, self.engine_id, str(exc))
         if point.free_symbols:
             return unsupported_result(
                 question,
                 self.engine_id,
                 "The limit point must be a numeric or symbolic constant.",
             )
-        if point.has(sympy.oo, -sympy.oo):
-            return unsupported_result(
-                question,
-                self.engine_id,
-                "Limits at infinity are not supported yet; use a finite point.",
-            )
+        at_infinity = point in (sympy.oo, -sympy.oo)
 
         context.check_cancelled()
         try:
-            right = sympy.limit(expression, variable, point, dir="+")
-            left = sympy.limit(expression, variable, point, dir="-")
+            if at_infinity:
+                right = sympy.limit(expression, variable, point)
+                left = right
+            else:
+                right = sympy.limit(expression, variable, point, dir="+")
+                left = sympy.limit(expression, variable, point, dir="-")
         except Exception:
             return unsupported_result(
                 question,
                 self.engine_id,
-                "SOLVEX could not evaluate both sides of this limit safely.",
+                "SOLVEX could not evaluate this limit safely.",
             )
         context.check_cancelled()
 
-        if right.has(sympy.AccumBounds) or left.has(sympy.AccumBounds) or right != left:
+        if right.has(sympy.AccumBounds) or left.has(sympy.AccumBounds) or (not at_infinity and right != left):
             display = "The two-sided limit does not exist."
             steps = [
                 ExplanationStep(
@@ -1177,7 +1181,11 @@ class MathematicsEngine(SolverEngine):
             ),
             ExplanationStep(
                 title="Evaluate both directions",
-                detail="The same finite value is approached from the left and the right.",
+                detail=(
+                "The expression approaches this value as the variable tends to infinity."
+                if at_infinity
+                else "The same finite value is approached from the left and the right."
+            ),
                 expression=f"lim = {display}",
             ),
         ]
