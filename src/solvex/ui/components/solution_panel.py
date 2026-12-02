@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, QThreadPool
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QTextDocument
+from PySide6.QtPrintSupport import QPrinter
 from PySide6.QtWidgets import (
+    QFileDialog,
+    QMessageBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -24,6 +27,7 @@ from solvex.core.models import (
     SolveOutcome,
     VerificationStatus,
 )
+from solvex.export.pdf import build_solution_html
 from solvex.ui.workers.ai_worker import AIWorker
 
 _STATUS_PILL = {
@@ -307,6 +311,11 @@ class SolutionPanel(QWidget):
             lambda: QGuiApplication.clipboard().setText(outcome.solution.final_answer.display)
         )
         top.addWidget(copy_button, 0, Qt.AlignmentFlag.AlignRight)
+        export_button = QPushButton("Export PDF")
+        export_button.setObjectName("SecondaryButton")
+        export_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        export_button.clicked.connect(lambda: self._export_pdf(outcome))
+        top.addWidget(export_button, 0, Qt.AlignmentFlag.AlignRight)
         if self._ai_explainer is not None and self._ai_explainer.available:
             ai_button = QPushButton("Explain with AI")
             ai_button.setObjectName("SecondaryButton")
@@ -322,6 +331,33 @@ class SolutionPanel(QWidget):
             _label(outcome.solution.final_answer.display, "FinalAnswer", selectable=True)
         )
         self._layout.addWidget(answer_card)
+
+    def _export_pdf(self, outcome: SolveOutcome) -> None:
+        path, _selected_filter = QFileDialog.getSaveFileName(
+            self,
+            "Export solution as PDF",
+            "SOLVEX-solution.pdf",
+            "PDF files (*.pdf)",
+        )
+        if not path:
+            return
+        if not path.lower().endswith(".pdf"):
+            path += ".pdf"
+        try:
+            printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+            printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
+            printer.setOutputFileName(path)
+            document = QTextDocument(self)
+            document.setHtml(build_solution_html(outcome))
+            document.print_(printer)
+        except Exception as exc:
+            QMessageBox.warning(
+                self,
+                "SOLVEX",
+                f"The PDF report could not be created: {exc}",
+            )
+            return
+        QMessageBox.information(self, "SOLVEX", f"Solution exported to:\\n{path}")
 
     def _request_ai(self, outcome: SolveOutcome, button: QPushButton) -> None:
         if self._ai_explainer is None or not self._ai_explainer.available:
