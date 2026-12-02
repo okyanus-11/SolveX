@@ -27,9 +27,7 @@ def build_solution_html(outcome: SolveOutcome) -> str:
                 parts.append(f"<pre>{escape(step.expression)}</pre>")
         sections.append("\n".join(parts))
 
-    assumptions = "".join(
-        f"<li>{escape(item)}</li>" for item in outcome.solution.assumptions
-    )
+    assumptions = "".join(f"<li>{escape(item)}</li>" for item in outcome.solution.assumptions)
     sources = "".join(f"<li>{escape(item)}</li>" for item in outcome.solution.sources)
     warnings = ""
     if outcome.solution.warnings:
