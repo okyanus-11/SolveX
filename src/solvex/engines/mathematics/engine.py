@@ -1186,10 +1186,10 @@ class MathematicsEngine(SolverEngine):
             ExplanationStep(
                 title="Evaluate both directions",
                 detail=(
-                "The expression approaches this value as the variable tends to infinity."
-                if at_infinity
-                else "The same finite value is approached from the left and the right."
-            ),
+                    "The expression approaches this value as the variable tends to infinity."
+                    if at_infinity
+                    else "The same finite value is approached from the left and the right."
+                ),
                 expression=f"lim = {display}",
             ),
         ]
