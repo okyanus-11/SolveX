@@ -123,7 +123,7 @@ _SUBJECT_PATTERNS = (
         Subject.GEOGRAPHY,
         re.compile(
             r"\b(water cycle|plate tectonics|climate zones?|erosion|capital of|"
-            r"geography|river|mountain|volcano|earthquake|drainage basin|watershed)\b",
+            r"geography|river|mountain|volcano|earthquakes?|drainage basin|watershed)\b",
             re.IGNORECASE,
         ),
         "Geography",
