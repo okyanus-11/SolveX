@@ -48,7 +48,9 @@ def _format_expression(expression: sympy.Expr) -> str:
 
 
 def _format_matrix(matrix: sympy.MatrixBase) -> str:
-    rows = [", ".join(_format_expression(value) for value in matrix.row(i)) for i in range(matrix.rows)]
+    rows = [
+        ", ".join(_format_expression(value) for value in matrix.row(i)) for i in range(matrix.rows)
+    ]
     return "[" + "; ".join(f"[{row}]" for row in rows) + "]"
 
 
@@ -1116,7 +1118,11 @@ class MathematicsEngine(SolverEngine):
             )
         context.check_cancelled()
 
-        if right.has(sympy.AccumBounds) or left.has(sympy.AccumBounds) or (not at_infinity and right != left):
+        if (
+            right.has(sympy.AccumBounds)
+            or left.has(sympy.AccumBounds)
+            or (not at_infinity and right != left)
+        ):
             display = "The two-sided limit does not exist."
             steps = [
                 ExplanationStep(
