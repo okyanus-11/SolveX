@@ -95,8 +95,8 @@ class MathematicsEngine(SolverEngine):
                 "Indefinite and definite integration over one variable, with finite bounds.",
                 "Two-sided limits at finite points and symbolic limits at infinity.",
                 "Numeric matrix operations are limited to matrices up to five rows and columns.",
-                "Complex expressions, matrix results, and limits at infinity lack "
-                "independent verification.",
+                "Complex expressions and limits at infinity lack independent verification.",
+                "Matrix verification currently supports rational entries only.",
                 "The supported function list is limited to common elementary functions.",
             ],
         )
