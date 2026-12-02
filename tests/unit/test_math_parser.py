@@ -85,3 +85,8 @@ def test_input_length_limit() -> None:
 def test_division_by_zero_in_numeric_evaluator() -> None:
     with pytest.raises(ZeroDivisionError):
         evaluate(parse_expression("1/0"), {})
+
+
+def test_imaginary_unit_is_a_constant() -> None:
+    assert sympy.simplify(to_sympy(parse_expression("i^2")) + 1) == 0
+    assert sympy.simplify(to_sympy(parse_expression("3 + 2i")) - (3 + 2 * sympy.I)) == 0
