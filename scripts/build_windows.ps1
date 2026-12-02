@@ -42,9 +42,15 @@ if ($LASTEXITCODE -ne 0 -or -not $version) { throw "Could not read the package v
 $tempRoot = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [System.IO.Path]::GetTempPath() }
 $versionOutput = Join-Path $tempRoot "solvex-packaged-version.txt"
 if (Test-Path $versionOutput) { Remove-Item -Force $versionOutput }
-& $exe --version-file $versionOutput
-if (($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) -or -not (Test-Path $versionOutput)) {
-    throw "The packaged executable version check failed."
+$versionProcess = Start-Process -FilePath $exe -ArgumentList @(
+    "--version-file",
+    "`"$versionOutput`""
+) -Wait -PassThru -WindowStyle Hidden
+if ($versionProcess.ExitCode -ne 0) {
+    throw "The packaged executable version check exited with code $($versionProcess.ExitCode)."
+}
+if (-not (Test-Path $versionOutput)) {
+    throw "The packaged executable did not write its version file."
 }
 $packagedVersion = Get-Content $versionOutput -Raw
 $expectedVersion = "SOLVEX $version"
