@@ -430,9 +430,7 @@ class MathematicsVerifier:
             return summarize_verification(
                 [],
                 method=None,
-                notes=[
-                    "The independent matrix verifier currently supports rational entries only."
-                ],
+                notes=["The independent matrix verifier currently supports rational entries only."],
             )
 
         operation = question.parameters.get("operation", "")
