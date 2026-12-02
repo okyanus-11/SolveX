@@ -149,7 +149,6 @@ recursive-descent parser. It supports:
 - `+ - * / ^`, brackets, implicit multiplication such as `2x` and `3(x + 1)`;
 - functions `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sqrt`, `exp`, `log`, `ln`,
   `abs`;
-- the imaginary unit `i` for exact complex-number expressions;
 - equations with one top-level `=`;
 - numeric matrix literals are parsed separately by `matrix.py`, bounded to 5 rows and columns;
 - Unicode superscripts, minus signs, multiplication signs, division signs, and full-width
