@@ -104,7 +104,8 @@ _SUBJECT_PATTERNS = (
         Subject.BIOLOGY,
         re.compile(
             r"\b(photosynthesis|cellular respiration|mitosis|meiosis|dna|enzyme|"
-            r"homeostasis|natural selection|circulatory|biology|chlorophyll|glycolysis)\b",
+            r"homeostasis|natural selection|circulatory|biology|chlorophyll|glycolysis|"
+            r"cell structure|organelles|genetics|allele|ecosystem|food web)\b",
             re.IGNORECASE,
         ),
         "Biology",
@@ -113,7 +114,7 @@ _SUBJECT_PATTERNS = (
         Subject.HISTORY,
         re.compile(
             r"\b(world war|french revolution|industrial revolution|cold war|"
-            r"treaty of versailles|renaissance|history|ottoman|bastille)\b",
+            r"treaty of versailles|renaissance|history|ottoman|bastille|second world war|wwii)\b",
             re.IGNORECASE,
         ),
         "History",
@@ -122,7 +123,7 @@ _SUBJECT_PATTERNS = (
         Subject.GEOGRAPHY,
         re.compile(
             r"\b(water cycle|plate tectonics|climate zones?|erosion|capital of|"
-            r"geography|river|mountain|volcano)\b",
+            r"geography|river|mountain|volcano|earthquake|drainage basin|watershed)\b",
             re.IGNORECASE,
         ),
         "Geography",
@@ -132,7 +133,7 @@ _SUBJECT_PATTERNS = (
         re.compile(
             r"\b(hamlet|macbeth|romeo and juliet|pride and prejudice|1984|"
             r"to kill a mockingbird|metaphor|simile|literature|shakespeare|orwell|"
-            r"austen|theme)\b",
+            r"austen|theme|symbolism|dramatic irony|personification|alliteration)\b",
             re.IGNORECASE,
         ),
         "Literature",
