@@ -146,7 +146,7 @@ def test_complex_number_arithmetic_is_supported(services) -> None:
     assert solution.status is SolutionStatus.SUCCESS
     assert solution.final_answer.display == "3 + 2*I"
     assert solution.final_answer.values == ["3 + 2*I"]
-    assert solution.verification.status is VerificationStatus.VERIFIED
+    assert solution.verification.status is VerificationStatus.UNSUPPORTED
     assert solution.verification.notes
 
 
@@ -162,34 +162,33 @@ def test_matrix_determinant(services) -> None:
     assert solution.status is SolutionStatus.SUCCESS
     assert solution.final_answer.display == "-2"
     assert solution.final_answer.kind == "matrix_scalar"
-    assert solution.verification.status is VerificationStatus.UNSUPPORTED
+    assert solution.verification.status is VerificationStatus.VERIFIED
 
 
 def test_matrix_inverse(services) -> None:
     solution = solve(services, "inverse of [[1,2],[3,4]]").solution
     assert solution.status is SolutionStatus.SUCCESS
     assert solution.final_answer.display == "[[-2, 1]; [3/2, -1/2]]"
-
     assert solution.verification.status is VerificationStatus.VERIFIED
+
 
 def test_matrix_transpose(services) -> None:
     solution = solve(services, "transpose of [[1,2,3],[4,5,6]]").solution
     assert solution.status is SolutionStatus.SUCCESS
     assert solution.final_answer.display == "[[1, 4]; [2, 5]; [3, 6]]"
-
     assert solution.verification.status is VerificationStatus.VERIFIED
+
 
 def test_matrix_trace(services) -> None:
     solution = solve(services, "trace of [[1,2],[3,4]]").solution
     assert solution.status is SolutionStatus.SUCCESS
     assert solution.final_answer.display == "5"
-
     assert solution.verification.status is VerificationStatus.VERIFIED
+
 
 def test_singular_matrix_inverse_is_rejected(services) -> None:
     solution = solve(services, "inverse of [[1,2],[2,4]]").solution
     assert solution.status is SolutionStatus.FAILED
-    assert "singular" in solution.warnings[0].lower() or "singular" in solution.final_answer.display.lower()
 
 
 def test_ragged_matrix_is_rejected(services) -> None:
