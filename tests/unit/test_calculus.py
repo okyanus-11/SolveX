@@ -55,3 +55,25 @@ def test_divergent_limit_is_reported() -> None:
     outcome = solve(services, "limit of 1/x^2 as x -> 0")
     assert "diverges" in outcome.solution.final_answer.display.lower()
     assert outcome.solution.verification.status is VerificationStatus.VERIFIED
+
+
+def test_limit_at_positive_infinity() -> None:
+    services = build_services()
+    outcome = solve(services, "limit of (2x^2 + 3)/(x^2 + 1) as x -> infinity")
+    assert outcome.solution.status is SolutionStatus.SUCCESS
+    assert outcome.solution.final_answer.display == "2"
+    assert outcome.solution.verification.status is VerificationStatus.UNSUPPORTED
+
+
+def test_limit_at_negative_infinity() -> None:
+    services = build_services()
+    outcome = solve(services, "limit of (2x^2 + 3)/(x^2 + 1) as x -> -infinity")
+    assert outcome.solution.status is SolutionStatus.SUCCESS
+    assert outcome.solution.final_answer.display == "2"
+
+
+def test_limit_diverging_at_infinity() -> None:
+    services = build_services()
+    outcome = solve(services, "limit of x^2 as x -> infinity")
+    assert outcome.solution.status is SolutionStatus.SUCCESS
+    assert "diverges" in outcome.solution.final_answer.display.lower()
