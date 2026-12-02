@@ -44,8 +44,18 @@ def _ocr_self_test() -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
 
+    if "--version-file" in arguments:
+        index = arguments.index("--version-file")
+        if index + 1 >= len(arguments):
+            return 2
+        Path(arguments[index + 1]).write_text(
+            f"SOLVEX {__version__}", encoding="utf-8"
+        )
+        return 0
+
     if "--version" in arguments:
-        print(f"SOLVEX {__version__}")
+        if sys.stdout is not None:
+            print(f"SOLVEX {__version__}")
         return 0
 
     configure_logging()
