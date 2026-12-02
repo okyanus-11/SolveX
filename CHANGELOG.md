@@ -23,6 +23,8 @@ All notable changes to SOLVEX are documented in this file. The project follows
 
 - Documentation and capability descriptions now distinguish solved results from results
   that cannot be independently verified.
+- CI builds and smoke-tests the portable Windows package, including packaged version,
+  GUI startup, and bundled OCR checks.
 
 ### Limitations
 
