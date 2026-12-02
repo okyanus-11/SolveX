@@ -43,7 +43,7 @@ $tempRoot = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [System.IO.Path]::
 $versionOutput = Join-Path $tempRoot "solvex-packaged-version.txt"
 if (Test-Path $versionOutput) { Remove-Item -Force $versionOutput }
 & $exe --version-file $versionOutput
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path $versionOutput)) {
+if (($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) -or -not (Test-Path $versionOutput)) {
     throw "The packaged executable version check failed."
 }
 $packagedVersion = Get-Content $versionOutput -Raw
