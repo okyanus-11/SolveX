@@ -6,7 +6,7 @@ SOLVEX is an offline-first educational desktop application. It combines determin
 solving engines, independent verification, and clear explanations instead of wrapping a
 language model around a text box.
 
-The current `main` branch is prepared for the **1.1.0** release. It solves typed mathematics, statistics,
+The current stable release is **1.1.0**. It solves typed mathematics, statistics,
 chemistry, physics, and computer-science questions; adds exact complex expressions,
 small-matrix operations, symbolic limits at infinity, offline function plotting, and PDF
 solution reports; stores history locally; and reads printed image or PDF worksheets through
@@ -143,7 +143,7 @@ verification status and every check that was run.
 
 ### Windows portable release
 
-The `v1.1.0` tag triggers the Windows build and publishes the ZIP and checksum to GitHub Releases. Once that workflow completes, download `SOLVEX-1.1.0-windows-x64.zip` and its `.sha256` file, verify the checksum, extract the folder, and run `SOLVEX\SOLVEX.exe`. The package is
+The `v1.1.0` tag triggers the Windows build and publishes the ZIP and checksum to GitHub Releases. Download `SOLVEX-1.1.0-windows-x64.zip` and its `.sha256` file, verify the checksum, extract the folder, and run `SOLVEX\SOLVEX.exe`. The package is
 self-contained: Python, Qt, SymPy, PyMuPDF, RapidOCR, and the OCR models are included. It
 is not code-signed, so Windows SmartScreen may show a warning for a newly downloaded
 unsigned executable.
