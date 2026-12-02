@@ -5,9 +5,6 @@ from __future__ import annotations
 from html import escape
 from pathlib import Path
 
-from PySide6.QtGui import QTextDocument
-from PySide6.QtPrintSupport import QPrinter
-
 from solvex.core.models import SolveOutcome
 
 
@@ -85,6 +82,9 @@ above.</p>
 
 def write_solution_pdf(outcome: SolveOutcome, path: str | Path) -> None:
     """Write a complete solution report to a local PDF file."""
+
+    from PySide6.QtGui import QTextDocument
+    from PySide6.QtPrintSupport import QPrinter
 
     output = Path(path)
     printer = QPrinter(QPrinter.PrinterMode.HighResolution)
