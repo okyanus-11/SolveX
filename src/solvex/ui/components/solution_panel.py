@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from PySide6.QtCore import Qt, QThreadPool
-from PySide6.QtGui import QGuiApplication, QTextDocument
-from PySide6.QtPrintSupport import QPrinter
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QFileDialog,
     QFrame,
@@ -30,7 +27,7 @@ from solvex.core.models import (
     SolveOutcome,
     VerificationStatus,
 )
-from solvex.export.pdf import build_solution_html
+from solvex.export.pdf import write_solution_pdf
 from solvex.plotting import is_graphable
 from solvex.ui.dialogs.graph_dialog import FunctionPlotDialog
 from solvex.ui.workers.ai_worker import AIWorker
@@ -364,15 +361,7 @@ class SolutionPanel(QWidget):
         if not path.lower().endswith(".pdf"):
             path += ".pdf"
         try:
-            printer = QPrinter(QPrinter.PrinterMode.HighResolution)
-            printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
-            printer.setOutputFileName(path)
-            document = QTextDocument(self)
-            document.setHtml(build_solution_html(outcome))
-            document.print_(printer)
-            output = Path(path)
-            if not output.is_file() or output.stat().st_size == 0:
-                raise OSError("The PDF file was not created.")
+            write_solution_pdf(outcome, path)
         except Exception as exc:
             QMessageBox.warning(
                 self,
