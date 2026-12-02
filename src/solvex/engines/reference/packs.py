@@ -366,7 +366,13 @@ PACKS: tuple[ReferenceEntry, ...] = (
     ReferenceEntry(
         subject=Subject.BIOLOGY,
         title="Mendelian genetics",
-        triggers=("mendelian genetics", "punnett square", "dominant allele", "recessive allele", "allele"),
+        triggers=(
+            "mendelian genetics",
+            "punnett square",
+            "dominant allele",
+            "recessive allele",
+            "allele",
+        ),
         summary=(
             "Mendelian genetics describes inheritance patterns in which traits are "
             "influenced by alleles passed from parents to offspring."
