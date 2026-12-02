@@ -22,11 +22,14 @@ from solvex.ai.service import AIExplainer
 from solvex.core.models import (
     CheckOutcome,
     ExplanationStep,
+    ProblemType,
     SolutionStatus,
     SolveOutcome,
     VerificationStatus,
 )
 from solvex.export.pdf import build_solution_html
+from solvex.plotting import is_graphable
+from solvex.ui.dialogs.graph_dialog import FunctionPlotDialog
 from solvex.ui.workers.ai_worker import AIWorker
 
 _STATUS_PILL = {
@@ -315,6 +318,15 @@ class SolutionPanel(QWidget):
         export_button.setCursor(Qt.CursorShape.PointingHandCursor)
         export_button.clicked.connect(lambda: self._export_pdf(outcome))
         top.addWidget(export_button, 0, Qt.AlignmentFlag.AlignRight)
+        if (
+            outcome.question.problem_type is ProblemType.EXPRESSION
+            and is_graphable(outcome.question.normalized_text)
+        ):
+            graph_button = QPushButton("Plot function")
+            graph_button.setObjectName("SecondaryButton")
+            graph_button.setCursor(Qt.CursorShape.PointingHandCursor)
+            graph_button.clicked.connect(lambda: self._show_graph(outcome))
+            top.addWidget(graph_button, 0, Qt.AlignmentFlag.AlignRight)
         if self._ai_explainer is not None and self._ai_explainer.available:
             ai_button = QPushButton("Explain with AI")
             ai_button.setObjectName("SecondaryButton")
@@ -330,6 +342,13 @@ class SolutionPanel(QWidget):
             _label(outcome.solution.final_answer.display, "FinalAnswer", selectable=True)
         )
         self._layout.addWidget(answer_card)
+
+    def _show_graph(self, outcome: SolveOutcome) -> None:
+        try:
+            dialog = FunctionPlotDialog(outcome.question.normalized_text, self)
+            dialog.exec()
+        except Exception as exc:
+            QMessageBox.warning(self, "SOLVEX", f"The function could not be plotted: {exc}")
 
     def _export_pdf(self, outcome: SolveOutcome) -> None:
         path, _selected_filter = QFileDialog.getSaveFileName(
