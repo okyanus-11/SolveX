@@ -216,13 +216,6 @@ class MathematicsEngine(SolverEngine):
                 self.engine_id,
                 "This expression does not have a finite value.",
             )
-        if value.is_real is False:
-            return unsupported_result(
-                question,
-                self.engine_id,
-                "This result is not a real number. Complex-number arithmetic is not supported yet.",
-            )
-
         display = _format_expression(value)
         approximation = _decimal_note(value)
         detail = "Evaluate the expression using exact arithmetic."
@@ -247,7 +240,7 @@ class MathematicsEngine(SolverEngine):
             status=SolutionStatus.SUCCESS,
             answer=FinalAnswer(display=display, values=[sympy.sstr(value)], kind="number"),
             steps=steps,
-            method="Exact arithmetic with fractions",
+            method="Exact symbolic arithmetic (real and complex numbers)",
             confidence=0.99,
         )
 
