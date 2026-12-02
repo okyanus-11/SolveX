@@ -359,21 +359,14 @@ PACKS: tuple[ReferenceEntry, ...] = (
             "The nucleus stores most of the cell's DNA and helps regulate gene expression.",
             "Mitochondria produce much of the ATP used by eukaryotic cells.",
             "Ribosomes build proteins; the endoplasmic reticulum and Golgi apparatus help "
-            "process them."
-        ),
+            "process them.",
         ),
         source="OpenStax Biology 2e, chapter 4 (CC BY 4.0).",
     ),
     ReferenceEntry(
         subject=Subject.BIOLOGY,
         title="Mendelian genetics",
-        triggers=(
-            "mendelian genetics",
-            "punnett square",
-            "dominant allele",
-            "recessive allele",
-            "allele",
-        ),
+        triggers=("mendelian genetics", "punnett square", "dominant allele", "recessive allele", "allele"),
         summary=(
             "Mendelian genetics describes inheritance patterns in which traits are "
             "influenced by alleles passed from parents to offspring."
@@ -382,8 +375,7 @@ PACKS: tuple[ReferenceEntry, ...] = (
             "An organism inherits two alleles for many genes, one from each parent.",
             "A dominant allele can determine a phenotype when only one copy is present.",
             "A Punnett square organises possible allele combinations; it predicts "
-            "probabilities, not guarantees."
-        ),
+            "probabilities, not guarantees.",
         ),
         source="OpenStax Biology 2e, chapter 12 (CC BY 4.0).",
     ),
@@ -398,11 +390,9 @@ PACKS: tuple[ReferenceEntry, ...] = (
         key_points=(
             "Producers capture energy, usually from sunlight, and form the base of many food webs.",
             "Consumers obtain energy by eating other organisms; decomposers break down "
-            "organic matter."
-        ),
+            "organic matter.",
             "Less usable energy is available at higher trophic levels because energy is "
-            "lost between transfers."
-        ),
+            "lost between transfers.",
         ),
         source="OpenStax Biology 2e, chapter 46 (CC BY 4.0).",
     ),
@@ -417,13 +407,11 @@ PACKS: tuple[ReferenceEntry, ...] = (
         ),
         key_points=(
             "The empire developed from a frontier principality into a major "
-            "multi-continental power."
-        ),
+            "multi-continental power.",
             "Mehmed II's conquest of Constantinople in 1453 made the city the Ottoman capital.",
             "Its institutions and society included diverse religious and linguistic communities.",
             "The empire ended after the First World War; the Republic of Türkiye was "
-            "established in 1923."
-        ),
+            "established in 1923.",
         ),
         source="Encyclopaedia Britannica, 'Ottoman Empire' (accessed 2026).",
     ),
@@ -440,11 +428,9 @@ PACKS: tuple[ReferenceEntry, ...] = (
             "Germany's invasion of Poland in September 1939 began the war in Europe.",
             "The conflict expanded across Europe, North Africa, Asia, and the Pacific.",
             "The Holocaust was the systematic genocide of six million European Jews by Nazi "
-            "Germany and its collaborators."
-        ),
+            "Germany and its collaborators.",
             "The war ended in 1945 and accelerated the emergence of the United States and "
-            "Soviet Union as superpowers."
-        ),
+            "Soviet Union as superpowers.",
         ),
         source="Encyclopaedia Britannica, 'World War II' (accessed 2026).",
     ),
@@ -461,8 +447,7 @@ PACKS: tuple[ReferenceEntry, ...] = (
             "Humanism emphasised the study of classical texts and human potential.",
             "Patronage from courts, churches, and wealthy families supported artists and scholars.",
             "Developments in perspective, printing, and scientific inquiry changed European "
-            "culture."
-        ),
+            "culture.",
         ),
         source="Encyclopaedia Britannica, 'Renaissance' (accessed 2026).",
     ),
@@ -479,8 +464,7 @@ PACKS: tuple[ReferenceEntry, ...] = (
             "Earthquake waves travel through Earth and are recorded by seismometers.",
             "Many earthquakes and volcanoes occur near plate boundaries.",
             "Volcanic activity can create new landforms but also presents hazards to nearby "
-            "communities."
-        ),
+            "communities.",
         ),
         source=(
             "United States Geological Survey (USGS), Earthquake and Volcano Hazards Program "
@@ -515,11 +499,9 @@ PACKS: tuple[ReferenceEntry, ...] = (
         key_points=(
             "A symbol can represent an abstract idea, theme, or conflict.",
             "Dramatic irony occurs when readers know something important that a character "
-            "does not."
-        ),
+            "does not.",
             "Personification gives human qualities to non-human things; alliteration "
-            "repeats initial consonant sounds."
-        ),
+            "repeats initial consonant sounds.",
         ),
         source=(
             "Purdue Online Writing Lab, literary terms and figures of speech resources "
