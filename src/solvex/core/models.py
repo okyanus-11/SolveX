@@ -53,6 +53,7 @@ class ProblemType(StrEnum):
     INTEGRAL = "integral"
     LIMIT = "limit"
     SYSTEM = "system"
+    MATRIX = "matrix"
     UNKNOWN = "unknown"
 
 
