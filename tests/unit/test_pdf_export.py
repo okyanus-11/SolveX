@@ -1,9 +1,11 @@
 from __future__ import annotations
 
-from PySide6.QtWidgets import QApplication
+import sys
+
+import pytest
 
 from solvex.app.dependencies import build_services
-from solvex.export.pdf import build_solution_html, write_solution_pdf
+from solvex.export.pdf import build_solution_html
 
 
 def test_solution_report_contains_answer_working_and_verification() -> None:
@@ -32,8 +34,16 @@ def test_solution_report_escapes_user_text_and_includes_sources() -> None:
     assert "<img src=x>" not in report
 
 
+@pytest.mark.skipif(
+    sys.platform != "win32",
+    reason="Qt PDF printing integration is exercised by the Windows release build.",
+)
 def test_writes_a_real_pdf_file(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+
+    from solvex.export.pdf import write_solution_pdf
+
     application = QApplication.instance() or QApplication([])
     assert application is not None
 
