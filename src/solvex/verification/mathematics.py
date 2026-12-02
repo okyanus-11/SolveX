@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import logging
 import math
-from fractions import Fraction
 from collections.abc import Sequence
+from fractions import Fraction
 
 import sympy
 
