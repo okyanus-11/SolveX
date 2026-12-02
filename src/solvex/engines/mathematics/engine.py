@@ -1081,10 +1081,11 @@ class MathematicsEngine(SolverEngine):
                 self.engine_id,
                 "Limits with more than one variable are not supported yet.",
             )
-        point_text = question.parameters.get("point", "0").strip().lower()
-        if point_text in ("infinity", "+infinity", "inf", "+inf", "∞", "+∞"):
+        point_text = question.parameters.get("point", "0").strip()
+        point_key = point_text.lower()
+        if point_key in ("infinity", "+infinity", "inf", "+inf", "∞", "+∞"):
             point = sympy.oo
-        elif point_text in ("-infinity", "-inf", "-∞"):
+        elif point_key in ("-infinity", "-inf", "-∞"):
             point = -sympy.oo
         else:
             try:
